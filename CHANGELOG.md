@@ -9,6 +9,10 @@ tells you which build you're on and which is latest, so you can read down
 from the top and stop once you reach your own build number — everything
 above it is new since you last refreshed.
 
+## Build 39 — 2026-12-17 ET
+
+Property boundaries are now drawn on the map (toggle "Show property boundaries"), and the property page outlines that lot and zooms to fit it. Click inside any lot on the map to see its details. Outlines appear after the next data refresh.
+
 ## Build 38 — 2026-10-26 08:28 ET
 
 Added a "My Status" column and filter — see all the properties you've tagged/left notes on at a glance, instead of opening each one individually.

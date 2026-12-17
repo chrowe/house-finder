@@ -33,7 +33,8 @@ directly — see #8); `enrich.py`, `merge.py`, `listings.py`, and
 automated (see [Known limitations](#known-limitations)):
 
 ```
-fetch.py          → data.json        (Vermont VCGI statewide parcel/Grand List data)
+fetch.py          → data.json,       (Vermont VCGI statewide parcel/Grand List data)
+                    parcels_map.json   (simplified parcel boundary outlines for the map)
 enrich.py         → accounts.jsonl   (Montpelier assessor record cards, scraped)
 merge.py          → data.json        (joins accounts.jsonl onto data.json by SPAN)
 listings.py       → listings.json    (Realtor.com listings, via HomeHarvest)
