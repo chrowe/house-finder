@@ -8,3 +8,6 @@ letters_done.txt
 .venv/
 listings.json
 flood_zones.json
+.wrangler/
+.dev.vars
+node_modules/

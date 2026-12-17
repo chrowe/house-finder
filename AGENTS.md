@@ -86,6 +86,8 @@ There's no build step and no backend — `index.html` just fetches `data.json` a
 does everything client-side. Don't add a backend or build step without a real
 reason; the whole point is that this deploys to Cloudflare Pages as plain static
 files (#108, moved from GitHub Pages the same way log-heating-oil-price did).
+The one server-side piece is the notes database API in `functions/` (#111,
+below), which Pages deploys alongside the static files with no build step.
 
 ## `enrich.py` scrapes a hostile, legacy site — don't "fix" its slowness
 
@@ -154,7 +156,102 @@ rerun `python3 enrich.py` and it picks up where it left off. See [#3](https://gi
   Realtor.com data. Don't merge the two fields or drop the distinction to
   simplify the UI. See [#31](https://github.com/chrowe/house-finder/issues/31).
 
-## Firebase: the one real backend-touching piece (#46, #79)
+## Notes database: Cloudflare D1 behind `functions/api/` (#111)
+
+My Status, notes, and **Claude's take** (an agent's Fit/Maybe/No call per
+property) live in a Cloudflare D1 database, read and written through a small
+JSON API at `/api/` on the same Pages site. This replaced Firestore as the
+primary store because the user wanted one database that both they and an
+agent can write to, shown in the app. Firestore (next section) is now only a
+fallback and the home of saved filters.
+
+- **Code:** `functions/api/[[path]].js` (one catch-all Pages Function; every
+  `.js` under `functions/` becomes a route, so helpers stay in that file).
+  Schema: `db/migrations/*.sql`. `db/wrangler.toml` exists only for the D1
+  CLI (`-c db/wrangler.toml`) and is deliberately not at the repo root,
+  because a root `wrangler.toml` would take over the Pages project's
+  dashboard config (#108).
+- **Two tables, kept apart on purpose:** `my_notes(span, status, notes,
+  updated_at)` is the user's own; `claude_takes(span, class, reason, source,
+  updated_at)` is the agent's. Never merge them or let an agent write
+  `my_notes`: the point is that a classification can't overwrite a human call.
+- **Auth:** reads are open (same exposure as the old Firestore setup). Writes
+  need `Authorization: Bearer <token>`. `OWNER_TOKEN` (the user, pasted once
+  per browser into the sidebar or property page, kept in `localStorage`) can
+  write everything. `AGENT_TOKEN` can only write `claude_takes`. Both are
+  Pages secrets; never commit or log them.
+- **Free-plan limits shape the SQL:** D1 on the free Workers plan allows 50
+  queries per invocation and 100 bound parameters per query, so bulk writes
+  send the rows as one JSON parameter unpacked with `json_each`, one
+  statement per batch. Don't rewrite them as one INSERT per row.
+- **Front end:** the module script probes `api/notes` once on load. JSON
+  back means the D1 backend; anything else (local `python3 -m http.server`,
+  a deploy without the DB binding) falls back to Firestore exactly as before.
+  The classic script still knows nothing about either backend; it only gets
+  `window.applyMyStatuses(map)` / `window.applyClaudeTakes(map)`.
+- **Migration:** with the owner key entered, the sidebar shows "Copy notes
+  from Firebase", which reads every Firestore categorization and POSTs it to
+  `/api/notes`, which only fills spans with no row yet. Safe to rerun.
+- **Testing:** verified against a local D1 (`wrangler pages dev`, see README)
+  with every endpoint plus the app driven in jsdom (Firebase stubbed): table
+  column and `?claude=` filter, read-only page without a key, agent key
+  refused in the browser, owner save round-trip, Firestore copy, and the
+  Firestore fallback under plain `http.server`. Not yet tried in a real
+  browser or on Cloudflare itself.
+
+### Notes database API
+
+All bodies are JSON. Errors come back as `{"error": "..."}` with a 4xx/5xx
+status. `span` is the parcel's VCGI SPAN, exactly as in `data.json`
+(`[A-Za-z0-9-]`, e.g. `405-126-10764`; condo SPANs like `C-12405-17` are
+shared by every unit in the building, so one take covers them all).
+
+| Method & path | Who | Body | Does |
+|---|---|---|---|
+| `GET /api/notes` | anyone | | `{"mine": {span: {status, notes, updatedAt}}, "claude": {span: {class, reason, source, updatedAt}}}` |
+| `GET /api/whoami` | anyone | | `{"role": "owner" \| "agent" \| null}` for the token sent |
+| `PUT /api/notes/{span}` | owner | `{"status"?, "notes"?}` | Patch one property's own status/notes. Omitted fields are kept; both empty deletes the row. `status` is `interested`, `maybe`, `rejected`, `visited` or `""`. |
+| `POST /api/notes` | owner | `{"items": [{span, status, notes, updatedAt?}]}` | Fill-only bulk insert (used by the Firestore copy). Never overwrites. |
+| `PUT /api/claude/{span}` | owner, agent | `{"class", "reason"?, "source"?}` | Set one take. |
+| `POST /api/claude` | owner, agent | `{"items": [...], "replace"?: false}` | **Bulk upsert of Claude's take** (format below). |
+| `DELETE /api/claude/{span}` | owner, agent | | Remove one take. |
+
+**Bulk format for Claude's take** (what a classifying agent sends):
+
+```json
+{
+  "items": [
+    {"span": "405-126-10764", "class": "Fit",   "reason": "4 bd, 1 full + 1 3/4 bath, 2,400 sq ft, 0.3 ac", "source": "claude 2026-12-17"},
+    {"span": "405-126-10765", "class": "Maybe", "reason": "2 units; can't tell if the main unit has 2 showers", "source": "claude 2026-12-17"},
+    {"span": "C-12405-17",    "class": "No",    "reason": "condo, 1 bath"}
+  ],
+  "replace": false
+}
+```
+
+- `class`: `Fit`, `Maybe` or `No` (any case; stored lowercase).
+- `reason`: up to 2,000 characters, shown in the table tooltip and on the
+  property page. `source`: optional, up to 200, e.g. who wrote it and when.
+- Up to 5,000 items per request; a span may appear only once. The whole
+  batch is checked before anything is written, so one bad item rejects the
+  request with nothing saved.
+- `"replace": true` also deletes every existing take **not** in this batch,
+  so the table ends up equal to the batch. Leave it off to add/update only.
+- Response: `{"upserted": N, "deleted": N, "updatedAt": "..."}`.
+
+```bash
+curl -sS -X POST https://montpelier-house-finder.pages.dev/api/claude \
+  -H "Authorization: Bearer $AGENT_TOKEN" -H 'content-type: application/json' \
+  --data @takes.json
+```
+
+## Firebase: the fallback store, and saved filters (#46, #79)
+
+Since #111 the notes database above is the primary store for My Status and
+notes; Firestore is used for them only when `/api/notes` isn't available, and
+still holds saved filters. The rest of this section describes the Firestore
+setup as it stands.
+
 
 Everything else in this app is static files with no backend — this is the
 deliberate exception, because cross-device categorization (favorite/reject/

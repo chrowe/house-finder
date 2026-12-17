@@ -98,6 +98,7 @@ tr:hover td{background:color-mix(in srgb,var(--acc) 10%,transparent)}
     <div class="row"><input id="saveFilterName" type="text" placeholder="Name this filter set"><button id="saveFilterBtn">Save</button></div>
     <div id="savedFiltersList" style="margin-top:6px"></div>
   </div>
+  <div id="dbPanel" style="margin-top:10px;font-size:12px;color:var(--mut)"></div>
   <p style="color:var(--mut);font-size:12px">Source: Vermont statewide parcel/Grand List data (VCGI) joined with Montpelier assessor record cards (Patriot Properties) and Realtor.com listing data. Listing status/market value cover properties matched to a Realtor.com record from the last 10 years &mdash; most properties won't have one. For those, the <em>Est. Value</em> shown is a rough extrapolation instead (assessed value &times; the typical ratio of real Realtor.com estimates to assessed value in town, shown in italics) &mdash; not a real market estimate.</p>
 </aside>
 <section>
@@ -140,7 +141,7 @@ tr:hover td{background:color-mix(in srgb,var(--acc) 10%,transparent)}
 const CATS={R1:'Residential (<6 ac)',R2:'Residential (6+ ac)',C:'Commercial',CA:'Commercial apartments',O:'Other / condo',M:'Mobile home (landed)',MHL:'Mobile home (leased land)',I:'Industrial',UE:'Utility – electric',S1:'Seasonal'};
 const DOWNTOWN=[44.2601,-72.5754]; // Vermont State House, Montpelier
 const MSTATUS={FOR_SALE:'For sale',CONTINGENT:'Contingent',PENDING:'Pending',OFF_MARKET:'Off market',SOLD:'Sold',FOR_RENT:'For rent'};
-const COLS=[['address','Address'],['myStatus','My Status'],['mktStatus','Listing'],['beds','Beds',1],['baths','Baths',1],['sqft','Sq Ft',1],['pricePerSqft','$/Sqft',1],['estValue','Est. Value $',1],['value','Assessed $',1],['acres','Acres',1],['yearBuilt','Year',1],['cat','Type'],['floodRisk','Flood Risk'],['dist','Dist (mi)',1],['lastSalePrice','Last Sale $',1],['lastSaleDate','Sale Date'],['owner','Owner'],['span','SPAN']];
+const COLS=[['address','Address'],['myStatus','My Status'],['claudeTake',"Claude's Take"],['mktStatus','Listing'],['beds','Beds',1],['baths','Baths',1],['sqft','Sq Ft',1],['pricePerSqft','$/Sqft',1],['estValue','Est. Value $',1],['value','Assessed $',1],['acres','Acres',1],['yearBuilt','Year',1],['cat','Type'],['floodRisk','Flood Risk'],['dist','Dist (mi)',1],['lastSalePrice','Last Sale $',1],['lastSaleDate','Sale Date'],['owner','Owner'],['span','SPAN']];
 const FLOOD={minimal:'Minimal',moderate:'Moderate',high:'High',floodway:'Floodway'};
 const FLOOD_FULL={minimal:'Minimal / not mapped',moderate:'Moderate (0.2% annual chance)',high:'High (1% annual chance / SFHA)',floodway:'Floodway (highest risk)'};
 // Sentinel used (instead of a literal '') for "no value" in the header-filter
@@ -153,20 +154,31 @@ const EMPTYV='NONE';
 // sidebar controls. `get` normalizes a row to the value used for matching/
 // counting; `label` is the human-readable text shown next to each checkbox.
 const MYSTATUS={interested:'Interested',maybe:'Maybe',rejected:'Rejected',visited:'Visited'};
+// Claude's take (#111): an agent's Fit/Maybe/No call per property, kept in its
+// own field (and its own database table) apart from My Status so it never
+// overwrites a decision of yours.
+const CLAUDETAKE={fit:'Fit',maybe:'Maybe',no:'No'};
 const HFDEF={
   cat:{get:d=>d.cat||EMPTYV,label:v=>v===EMPTYV?'(Empty)':(CATS[v]||v)},
   mktStatus:{get:d=>d.mktStatus||EMPTYV,label:v=>v===EMPTYV?'Not listed (no Realtor.com record)':(MSTATUS[v]||v),order:['FOR_SALE','CONTINGENT','PENDING','OFF_MARKET','SOLD','FOR_RENT',EMPTYV]},
   floodRisk:{get:d=>d.floodRisk,label:v=>FLOOD_FULL[v]||v,order:['minimal','moderate','high','floodway']},
-  myStatus:{get:d=>d.myStatus||EMPTYV,label:v=>v===EMPTYV?'Not tagged':(MYSTATUS[v]||v),order:['interested','maybe','rejected','visited',EMPTYV]}
+  myStatus:{get:d=>d.myStatus||EMPTYV,label:v=>v===EMPTYV?'Not tagged':(MYSTATUS[v]||v),order:['interested','maybe','rejected','visited',EMPTYV],always:true},
+  claudeTake:{get:d=>d.claudeTake||EMPTYV,label:v=>v===EMPTYV?'No take yet':(CLAUDETAKE[v]||v),order:['fit','maybe','no',EMPTYV],always:true}
 };
 let HF={}; // populated by buildHF() once data loads: key -> {selected:Set, values:[...], counts:{...}}
+// `always`: list every value in `order` even at a count of 0. Used for the
+// two columns filled in later from the notes database (My Status, Claude's
+// take), so a ?mine=/?claude= link still restores before that data arrives
+// instead of being dropped as an unknown value. Rebuilding keeps whatever is
+// already ticked, for the same reason.
 function buildHF(){
-  Object.entries(HFDEF).forEach(([key,{get,order}])=>{
+  Object.entries(HFDEF).forEach(([key,{get,order,always}])=>{
     const counts={};
+    if(always)order.forEach(v=>counts[v]=0);
     data.forEach(d=>{const v=get(d);counts[v]=(counts[v]||0)+1});
     let values=Object.keys(counts);
     values.sort(order?((a,b)=>order.indexOf(a)-order.indexOf(b)):((a,b)=>a===EMPTYV?1:b===EMPTYV?-1:a.localeCompare(b)));
-    HF[key]={selected:new Set(),values,counts};
+    HF[key]={selected:HF[key]?.selected||new Set(),values,counts};
   });
 }
 function hfPopoverHTML(key){
@@ -212,7 +224,7 @@ const FIELD_IDS=['q','vmin','vmax','amin','amax','hs','imp','beds','baths','sqmi
 // Maps each HF (header-filter) key to its URL query-param name — kept as the
 // short names the sidebar controls used to use (cat/mstatus/flood), so old
 // bookmarked/shared URLs still restore correctly.
-const HF_PARAM={cat:'cat',mktStatus:'mstatus',floodRisk:'flood',myStatus:'mine'};
+const HF_PARAM={cat:'cat',mktStatus:'mstatus',floodRisk:'flood',myStatus:'mine',claudeTake:'claude'};
 function restoreFromUrl(){
   const p=new URLSearchParams(location.search);
   FIELD_IDS.forEach(id=>{if(p.has(id))$(id).value=p.get(id)});
@@ -255,7 +267,7 @@ fetch('data.json').then(r=>r.json()).then(rows=>{
     sqft:r.sqft??null,
     parcid:r.PARCID||'',
     floodRisk:r.floodRisk||'minimal',
-    myStatus:'',myNotes:''}));
+    myStatus:'',myNotes:'',claudeTake:'',claudeReason:''}));
   data.forEach(d=>d.pricePerSqft=(d.estValue&&d.sqft)?Math.round(d.estValue/d.sqft):null);
   data.forEach(d=>d.hay=(d.address+' '+d.owner+' '+d.span+' '+d.desc).toLowerCase());
   computeFieldRanges();
@@ -264,8 +276,13 @@ fetch('data.json').then(r=>r.json()).then(rows=>{
   // fetch does - in that case the module already tried calling
   // applyMyStatuses() while data was still empty (a no-op, see its guard),
   // so pull whatever it cached instead of silently losing that data.
+  // Merge only (no apply()): apply() rewrites the URL, and running it here,
+  // before restoreFromUrl() below, would wipe any filter params from a
+  // shared link.
   const cachedMap=window.getCategorizationsMap?.();
-  if(cachedMap)applyMyStatuses(cachedMap);
+  if(cachedMap)mergeMyStatuses(cachedMap);
+  const cachedTakes=window.getClaudeTakesMap?.();
+  if(cachedTakes)mergeClaudeTakes(cachedTakes);
   buildHF();
   renderHead();
   $('head').onclick=e=>{
@@ -301,7 +318,7 @@ function renderHead(){
 }
 function apply(){
   const q=$('q').value.toLowerCase().trim(),hs=$('hs').value,imp=$('imp').value;
-  const cats=[...HF.cat.selected],mstatuses=[...HF.mktStatus.selected],floods=[...HF.floodRisk.selected],mines=[...HF.myStatus.selected];
+  const cats=[...HF.cat.selected],mstatuses=[...HF.mktStatus.selected],floods=[...HF.floodRisk.selected],mines=[...HF.myStatus.selected],takes=[...HF.claudeTake.selected];
   const n=id=>$(id).value===''?null:+$(id).value;
   const vmin=n('vmin'),vmax=n('vmax'),amin=n('amin'),amax=n('amax'),evmin=n('evmin'),evmax=n('evmax');
   const bedsMin=n('beds'),bathsMin=n('baths'),ybmin=n('ybmin'),ybmax=n('ybmax'),spmin=n('spmin'),spmax=n('spmax'),distMax=n('dist');
@@ -317,7 +334,8 @@ function apply(){
     &&(mstatuses.length===0||mstatuses.includes(d.mktStatus||EMPTYV))
     &&(evmin==null||d.estValue>=evmin)&&(evmax==null||d.estValue<=evmax)
     &&(floods.length===0||floods.includes(d.floodRisk))
-    &&(mines.length===0||mines.includes(d.myStatus||EMPTYV)));
+    &&(mines.length===0||mines.includes(d.myStatus||EMPTYV))
+    &&(takes.length===0||takes.includes(d.claudeTake||EMPTYV)));
   const {k,d}=sort;
   view.sort((a,b)=>{
     const av=a[k],bv=b[k];
@@ -329,7 +347,7 @@ function apply(){
 }
 function render(){
   $('count').textContent=`${view.length.toLocaleString()} of ${data.length.toLocaleString()} properties`;
-  $('body').innerHTML=view.slice(0,shown).map(d=>`<tr><td><a href="?span=${encodeURIComponent(d.span)}" class="addr-link">${esc(d.address)}</a></td><td>${d.myStatus?`<span style="color:${d.myStatus==='interested'?'var(--acc)':d.myStatus==='rejected'?'#c0392b':'var(--mut)'}" title="${esc(d.myNotes)}">${MYSTATUS[d.myStatus]||d.myStatus}</span>`:''}</td><td>${d.mktUrl?`<a href="${esc(d.mktUrl)}" target="_blank" rel="noopener">${esc(MSTATUS[d.mktStatus]||d.mktStatus)}</a>`:d.mktStatus?esc(MSTATUS[d.mktStatus]||d.mktStatus):`<span style="color:var(--mut)">Not listed</span>`}</td><td class="n">${d.beds??''}</td><td class="n">${d.baths??''}</td><td class="n">${d.sqft??''}</td><td class="n">${d.pricePerSqft!=null?'$'+d.pricePerSqft.toLocaleString():''}</td><td class="n">${d.mktEstValue!=null?fmt(d.mktEstValue):d.ourEstValue!=null?`<span style="font-style:italic;color:var(--mut)" title="Rough estimate, not a real market estimate: assessed value × the typical ratio of real Realtor.com estimates to assessed value in town.">${fmt(d.ourEstValue)}</span>`:''}</td><td class="n">${fmt(d.value)}</td><td class="n">${d.acres.toFixed(2)}</td><td class="n">${d.yearBuilt??''}</td><td>${CATS[d.cat]||d.cat}</td><td>${d.floodRisk==='minimal'?`<span style="color:var(--mut)">No flood risk</span>`:`<span style="color:${d.floodRisk==='floodway'?'#c0392b':d.floodRisk==='high'?'#e67e22':'var(--mut)'}">${FLOOD[d.floodRisk]}</span>`}</td><td class="n">${d.dist!=null?d.dist.toFixed(1):''}</td><td class="n">${fmt(d.lastSalePrice)}</td><td>${esc(d.lastSaleDate)}</td><td>${esc(d.owner)}</td><td>${esc(d.span)}</td></tr>`).join('');
+  $('body').innerHTML=view.slice(0,shown).map(d=>`<tr><td><a href="?span=${encodeURIComponent(d.span)}" class="addr-link">${esc(d.address)}</a></td><td>${d.myStatus?`<span style="color:${d.myStatus==='interested'?'var(--acc)':d.myStatus==='rejected'?'#c0392b':'var(--mut)'}" title="${esc(d.myNotes)}">${MYSTATUS[d.myStatus]||d.myStatus}</span>`:''}</td><td>${d.claudeTake?`<span style="color:${d.claudeTake==='fit'?'var(--acc)':d.claudeTake==='no'?'#c0392b':'var(--mut)'}" title="${esc(d.claudeReason)}">${CLAUDETAKE[d.claudeTake]||esc(d.claudeTake)}</span>`:''}</td><td>${d.mktUrl?`<a href="${esc(d.mktUrl)}" target="_blank" rel="noopener">${esc(MSTATUS[d.mktStatus]||d.mktStatus)}</a>`:d.mktStatus?esc(MSTATUS[d.mktStatus]||d.mktStatus):`<span style="color:var(--mut)">Not listed</span>`}</td><td class="n">${d.beds??''}</td><td class="n">${d.baths??''}</td><td class="n">${d.sqft??''}</td><td class="n">${d.pricePerSqft!=null?'$'+d.pricePerSqft.toLocaleString():''}</td><td class="n">${d.mktEstValue!=null?fmt(d.mktEstValue):d.ourEstValue!=null?`<span style="font-style:italic;color:var(--mut)" title="Rough estimate, not a real market estimate: assessed value × the typical ratio of real Realtor.com estimates to assessed value in town.">${fmt(d.ourEstValue)}</span>`:''}</td><td class="n">${fmt(d.value)}</td><td class="n">${d.acres.toFixed(2)}</td><td class="n">${d.yearBuilt??''}</td><td>${CATS[d.cat]||d.cat}</td><td>${d.floodRisk==='minimal'?`<span style="color:var(--mut)">No flood risk</span>`:`<span style="color:${d.floodRisk==='floodway'?'#c0392b':d.floodRisk==='high'?'#e67e22':'var(--mut)'}">${FLOOD[d.floodRisk]}</span>`}</td><td class="n">${d.dist!=null?d.dist.toFixed(1):''}</td><td class="n">${fmt(d.lastSalePrice)}</td><td>${esc(d.lastSaleDate)}</td><td>${esc(d.owner)}</td><td>${esc(d.span)}</td></tr>`).join('');
   $('more').style.display=view.length>shown?'block':'none';
   if(map&&$('map').style.display=='block')drawMap();
 }
@@ -367,13 +385,34 @@ window.getCurrentFilterQs=()=>{updateUrl();return location.search};
 // data currently holds, and before this hook ever fires every row's
 // myStatus is '' (data loads before Firestore auth resolves), so the
 // filter would otherwise only ever offer "Not tagged" as an option.
-function applyMyStatuses(map){
-  if(!data.length)return;
+function mergeMyStatuses(map){
   data.forEach(d=>{
     const m=map[d.span];
     d.myStatus=m?.status||'';
     d.myNotes=m?.notes||'';
   });
+}
+function applyMyStatuses(map){
+  if(!data.length)return;
+  mergeMyStatuses(map);
+  buildHF();
+  renderHead();
+  apply();
+}
+// Claude's take (#111): same pattern as applyMyStatuses - the module script
+// loads the map (span -> {class, reason, ...}) from the notes database and
+// hands it here. Only the D1 backend has these; under the Firestore fallback
+// this hook is never called and the column just stays empty.
+function mergeClaudeTakes(map){
+  data.forEach(d=>{
+    const t=map[d.span];
+    d.claudeTake=t?.class||'';
+    d.claudeReason=t?.reason||'';
+  });
+}
+function applyClaudeTakes(map){
+  if(!data.length)return;
+  mergeClaudeTakes(map);
   buildHF();
   renderHead();
   apply();
@@ -619,24 +658,27 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 window.addEventListener('focus',checkForUpdate);
 </script>
 <script type="module">
-// Cross-device categorization (#46, #79). A separate module script,
-// decoupled from the classic script above via two small hooks it calls
-// (window.onPropertyShown/onPropertyHidden) rather than this script reaching
-// into that one's internals - keeps the already-large classic script from
-// needing to know anything about Firebase.
+// Notes storage: My Status + notes per property, and Claude's take.
 //
-// No real sign-in: this is a single-user tool, so Google Sign-In (#46's
-// original design) was pure friction for zero benefit, and its one real
-// requirement - authorizing the live domain in the Firebase console - never
-// got done, so it was simply broken on the deployed site. Firebase Anonymous
-// Auth establishes a session silently on load (no popup, no authorized-
-// domain requirement) purely so Firestore rules can require
-// `request.auth != null` - a low bar that blocks nothing determined, but
-// stops the most casual drive-by writes. Firestore layout is now one flat
-// shared collection, not per-uid: categorizations/{span} -> {status, notes,
-// updatedAt}. See AGENTS.md for the rules text (paste into the Firebase
-// console - can't be set via the client SDK) and the accepted tradeoff of
-// a fully shared, unauthenticated-identity store for low-stakes data.
+// Two backends, picked once on page load:
+// - "d1" (#111): the notes database, a Cloudflare D1 table behind the
+//   site's own /api/ (functions/api/[[path]].js). Used whenever api/notes
+//   answers with JSON, which is the case on the Cloudflare Pages deploy once
+//   the DB binding is set up. Reads are open; writes need the owner key,
+//   pasted once per browser and kept in localStorage. Only this backend has
+//   Claude's take.
+// - "firestore" (#46, #79): the older Firebase store, kept as a fallback for
+//   anywhere api/notes isn't there (python -m http.server locally, or a
+//   deploy before the D1 binding exists). Anonymous auth, one flat shared
+//   collection categorizations/{span} -> {status, notes, updatedAt}. See
+//   AGENTS.md for the rules and tradeoffs.
+//
+// Saved filters (#98) still live in Firestore either way.
+//
+// Decoupled from the classic script above the same way as before: it calls
+// window.onPropertyShown/onPropertyHidden, and this script hands data back
+// through window.applyMyStatuses/applyClaudeTakes. The classic script has no
+// idea which backend is in use.
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.13.2/firebase-app.js";
 import {getAuth,signInAnonymously,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.13.2/firebase-auth.js";
 import {getFirestore,doc,getDoc,setDoc,serverTimestamp,collection,addDoc,getDocs,deleteDoc} from "https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js";
@@ -654,7 +696,9 @@ const auth=getAuth(app);
 const db=getFirestore(app);
 
 const STATUSES=[["interested","Interested"],["maybe","Maybe"],["rejected","Rejected"],["visited","Visited"]];
+const TAKES={fit:"Fit",maybe:"Maybe",no:"No"};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const $=id=>document.getElementById(id);
 
 let authReady=false;
 let authError=null;
@@ -664,9 +708,125 @@ let authError=null;
 // data.json resolving and calling showDetailFromUrl().
 let currentSpan=new URLSearchParams(location.search).get("span")||null;
 
+// --- Notes database (D1) client ----------------------------------------------
+const API="api/";
+const KEY_STORE="houseFinderOwnerKey";
+let backend=null; // null until probed, then "d1" or "firestore"
+let notes={mine:{},claude:{}}; // d1 backend's copy: span -> row
+const ownerKey=()=>localStorage.getItem(KEY_STORE)||"";
+
+async function api(path,opts={},key=ownerKey()){
+  const headers={"content-type":"application/json"};
+  if(key)headers.authorization="Bearer "+key;
+  const r=await fetch(API+path,{...opts,headers,cache:"no-store"});
+  let j=null;
+  try{j=await r.json()}catch{}
+  if(!r.ok){const e=new Error(j?.error||`HTTP ${r.status}`);e.status=r.status;throw e}
+  return j;
+}
+async function probeBackend(){
+  try{
+    const r=await fetch(API+"notes",{cache:"no-store"});
+    // Content-type check matters: a static host may answer an unknown path
+    // with index.html (200, text/html) rather than a 404.
+    if(r.ok&&(r.headers.get("content-type")||"").includes("application/json")){
+      notes=await r.json();
+      backend="d1";
+      return;
+    }
+  }catch{}
+  backend="firestore";
+}
+async function reloadNotes(){
+  notes=await api("notes");
+  publishNotes();
+}
+function publishNotes(){
+  categorizationsMapCache=notes.mine;
+  claudeTakesCache=notes.claude;
+  window.applyMyStatuses?.(notes.mine);
+  window.applyClaudeTakes?.(notes.claude);
+}
+async function useKey(key){
+  key=key.trim();
+  if(!key)return "Paste your key first.";
+  try{
+    const {role}=await api("whoami",{},key);
+    if(role!=="owner")return role==="agent"
+      ?"That's the agent key. Paste the owner key to edit here."
+      :"That key didn't work.";
+  }catch(e){return "Couldn't check the key: "+e.message}
+  localStorage.setItem(KEY_STORE,key);
+  renderCategorizeWidget();
+  renderDbPanel();
+  return null;
+}
+function keyFormHTML(idPrefix){
+  return `<div class="row" style="margin-top:6px"><input id="${idPrefix}KeyInput" type="password" autocomplete="off" placeholder="Paste your key to edit"><button id="${idPrefix}KeyBtn">Use key</button></div><div id="${idPrefix}KeyMsg" style="font-size:12px;color:#c0392b;margin-top:4px"></div>`;
+}
+function wireKeyForm(idPrefix){
+  const btn=$(idPrefix+"KeyBtn");
+  if(!btn)return;
+  const go=async()=>{
+    const msg=await useKey($(idPrefix+"KeyInput").value);
+    const m=$(idPrefix+"KeyMsg");
+    if(msg&&m)m.textContent=msg;
+  };
+  btn.onclick=go;
+  $(idPrefix+"KeyInput").addEventListener("keydown",e=>{if(e.key==="Enter")go()});
+}
+
+// --- Property page widget ----------------------------------------------------
+function takeHTML(span){
+  const t=notes.claude[span];
+  if(!t)return "";
+  const color=t.class==="fit"?"var(--acc)":t.class==="no"?"#c0392b":"var(--mut)";
+  const when=t.updatedAt?new Date(t.updatedAt).toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric"}):"";
+  return `<div style="margin-top:10px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;font-size:14px">
+    <div style="font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin-bottom:4px">Claude's take</div>
+    <div><b style="color:${color}">${esc(TAKES[t.class]||t.class)}</b>${t.reason?` &middot; ${esc(t.reason)}`:""}</div>
+    ${when||t.source?`<div style="font-size:12px;color:var(--mut);margin-top:2px">${esc([t.source,when].filter(Boolean).join(" · "))}</div>`:""}
+  </div>`;
+}
+
 async function renderCategorizeWidget(){
-  const el=document.getElementById("categorizeWidget");
+  const el=$("categorizeWidget");
   if(!el||!currentSpan)return;
+  if(!backend){
+    el.innerHTML=`<div style="color:var(--mut);font-size:13px">Loading notes...</div>`;
+    return;
+  }
+  if(backend==="d1")return renderD1Widget(el);
+  return renderFirestoreWidget(el);
+}
+
+function widgetBodyHTML(saved,canEdit){
+  return `
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+      ${STATUSES.map(([val,label])=>`<button data-status="${val}" class="catStatusBtn" ${canEdit?"":"disabled"} style="${saved.status===val?'background:var(--acc);color:#fff;border-color:var(--acc)':''}">${label}</button>`).join("")}
+      ${saved.status&&canEdit?`<button data-status="" class="catStatusBtn">Clear</button>`:""}
+    </div>
+    <textarea id="catNotes" ${canEdit?"":"readonly"} placeholder="${canEdit?"Notes (synced across your devices)...":"No notes"}" style="width:100%;min-height:60px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font:inherit">${esc(saved.notes||"")}</textarea>
+    <div id="catSaveStatus" style="font-size:12px;color:var(--mut);margin-top:4px"></div>`;
+}
+function wireWidget(el){
+  el.querySelectorAll(".catStatusBtn").forEach(btn=>btn.onclick=()=>saveCategorization({status:btn.dataset.status}));
+  let notesTimer;
+  $("catNotes")?.addEventListener("input",e=>{
+    clearTimeout(notesTimer);
+    notesTimer=setTimeout(()=>saveCategorization({notes:e.target.value}),800);
+  });
+}
+
+function renderD1Widget(el){
+  const canEdit=!!ownerKey();
+  el.innerHTML=widgetBodyHTML(notes.mine[currentSpan]||{},canEdit)
+    +(canEdit?"":keyFormHTML("widget"))
+    +takeHTML(currentSpan);
+  if(canEdit)wireWidget(el);else wireKeyForm("widget");
+}
+
+async function renderFirestoreWidget(el){
   if(authError){
     el.innerHTML=`<div style="color:#c0392b;font-size:13px">Couldn't connect: ${esc(authError)}</div>`;
     return;
@@ -676,41 +836,42 @@ async function renderCategorizeWidget(){
     return;
   }
   el.innerHTML=`<div style="color:var(--mut);font-size:13px">Loading notes...</div>`;
-  const ref=doc(db,"categorizations",currentSpan);
   let saved={};
   try{
-    const snap=await getDoc(ref);
+    const snap=await getDoc(doc(db,"categorizations",currentSpan));
     if(snap.exists())saved=snap.data();
   }catch(e){
     el.innerHTML=`<div style="color:#c0392b;font-size:13px">Couldn't load notes: ${esc(e.message)}</div>`;
     return;
   }
-  el.innerHTML=`
-    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
-      ${STATUSES.map(([val,label])=>`<button data-status="${val}" class="catStatusBtn" style="${saved.status===val?'background:var(--acc);color:#fff;border-color:var(--acc)':''}">${label}</button>`).join("")}
-      ${saved.status?`<button data-status="" class="catStatusBtn">Clear</button>`:""}
-    </div>
-    <textarea id="catNotes" placeholder="Notes (synced across your devices)..." style="width:100%;min-height:60px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font:inherit">${esc(saved.notes||"")}</textarea>
-    <div id="catSaveStatus" style="font-size:12px;color:var(--mut);margin-top:4px"></div>
-  `;
-  el.querySelectorAll(".catStatusBtn").forEach(btn=>btn.onclick=()=>saveCategorization({status:btn.dataset.status}));
-  let notesTimer;
-  document.getElementById("catNotes").addEventListener("input",e=>{
-    clearTimeout(notesTimer);
-    notesTimer=setTimeout(()=>saveCategorization({notes:e.target.value}),800);
-  });
+  el.innerHTML=widgetBodyHTML(saved,true);
+  wireWidget(el);
 }
 
 async function saveCategorization(patch){
-  const statusEl=document.getElementById("catSaveStatus");
+  const statusEl=$("catSaveStatus");
   if(statusEl)statusEl.textContent="Saving...";
+  const span=currentSpan;
   try{
-    const ref=doc(db,"categorizations",currentSpan);
-    await setDoc(ref,{...patch,updatedAt:serverTimestamp()},{merge:true});
-    loadAllCategorizations(); // keep the table's My Status column/filter in sync
+    if(backend==="d1"){
+      const r=await api(`notes/${encodeURIComponent(span)}`,{method:"PUT",body:JSON.stringify(patch)});
+      if(r.deleted)delete notes.mine[span];
+      else notes.mine[span]={status:r.status,notes:r.notes,updatedAt:r.updatedAt};
+      publishNotes(); // keep the table's My Status column/filter in sync
+    }else{
+      await setDoc(doc(db,"categorizations",span),{...patch,updatedAt:serverTimestamp()},{merge:true});
+      loadAllCategorizations();
+    }
     if(patch.status!==undefined){renderCategorizeWidget();return}
     if(statusEl)statusEl.textContent="Saved.";
   }catch(e){
+    if(e.status===401){
+      // Key was rotated or mistyped: drop it so the page asks again.
+      localStorage.removeItem(KEY_STORE);
+      renderCategorizeWidget();
+      renderDbPanel();
+      return;
+    }
     if(statusEl)statusEl.textContent="Save failed: "+e.message;
   }
 }
@@ -718,12 +879,55 @@ async function saveCategorization(patch){
 window.onPropertyShown=d=>{currentSpan=d.span;renderCategorizeWidget()};
 window.onPropertyHidden=()=>{currentSpan=null};
 
+// --- Sidebar panel: key, and the one-time copy out of Firestore ---------------
+function renderDbPanel(){
+  const el=$("dbPanel");
+  if(!el)return;
+  if(backend!=="d1"){el.innerHTML="";return}
+  if(!ownerKey()){
+    el.innerHTML=`<div>Notes are read-only on this device.</div>${keyFormHTML("panel")}`;
+    wireKeyForm("panel");
+    return;
+  }
+  el.innerHTML=`<div>You can edit notes on this device. <a href="#" id="forgetKey" style="color:var(--mut)">Forget key</a></div>
+    <button id="copyFromFirebase" style="margin-top:6px">Copy notes from Firebase</button>
+    <div id="copyMsg" style="margin-top:4px"></div>`;
+  $("forgetKey").onclick=e=>{e.preventDefault();localStorage.removeItem(KEY_STORE);renderDbPanel();renderCategorizeWidget()};
+  $("copyFromFirebase").onclick=copyFromFirebase;
+}
+
+// One-time migration (#111): reads every Firestore categorization and sends
+// it to the notes database, which only fills properties that have nothing
+// saved there yet. Safe to press more than once; never overwrites.
+async function copyFromFirebase(){
+  const msg=$("copyMsg");
+  const say=t=>{if(msg)msg.textContent=t};
+  if(authError)return say("Couldn't reach Firebase: "+authError);
+  if(!authReady)return say("Still connecting to Firebase, try again in a moment.");
+  say("Reading Firebase...");
+  try{
+    const snap=await getDocs(collection(db,"categorizations"));
+    const items=[];
+    snap.forEach(d=>{
+      const v=d.data();
+      items.push({span:d.id,status:v.status||"",notes:v.notes||"",updatedAt:v.updatedAt?.toDate?.().toISOString()||null});
+    });
+    const withData=items.filter(i=>i.status||i.notes).length;
+    if(!withData)return say("Firebase has no notes to copy.");
+    say(`Copying ${withData}...`);
+    const r=await api("notes",{method:"POST",body:JSON.stringify({items})});
+    await reloadNotes();
+    renderCategorizeWidget();
+    say(`Copied ${r.inserted} of ${withData}.`+(r.inserted<withData?" The rest already had notes in the database, so they were left as they are.":""));
+  }catch(e){say("Copy failed: "+e.message)}
+}
+
 signInAnonymously(auth).catch(e=>{
   console.error("Firebase anonymous sign-in failed:",e);
   authError=e.code==="auth/admin-restricted-operation"
     ?"Anonymous sign-in isn't enabled on this Firebase project yet (Authentication → Sign-in method → Anonymous)."
     :e.message;
-  renderCategorizeWidget();
+  if(backend==="firestore")renderCategorizeWidget();
   renderSavedFilters();
 });
 // Saved filters (#86, moved here from localStorage in #98): shares the
@@ -779,10 +983,15 @@ document.getElementById("savedFiltersList").addEventListener("click",async e=>{
 // not one query per property. Cached so the classic script can pull it if
 // its own data.json fetch resolves after this does (see the race-condition
 // comment next to applyMyStatuses() in the classic script).
-let categorizationsMapCache=null;
+let categorizationsMapCache=null,claudeTakesCache=null;
 window.getCategorizationsMap=()=>categorizationsMapCache;
+window.getClaudeTakesMap=()=>claudeTakesCache;
 async function loadAllCategorizations(){
-  if(!authReady)return;
+  if(backend==="d1"){
+    try{await reloadNotes()}catch(e){console.error("Failed to load notes for the table:",e)}
+    return;
+  }
+  if(backend!=="firestore"||!authReady)return;
   try{
     const snap=await getDocs(collection(db,"categorizations"));
     const map={};
@@ -792,11 +1001,20 @@ async function loadAllCategorizations(){
   }catch(e){console.error("Failed to load categorizations for the table:",e)}
 }
 
+probeBackend().then(()=>{
+  if(backend==="d1")publishNotes();
+  else loadAllCategorizations();
+  renderCategorizeWidget();
+  renderDbPanel();
+});
+
 onAuthStateChanged(auth,user=>{
   authReady=!!user;
-  renderCategorizeWidget();
   renderSavedFilters();
-  loadAllCategorizations();
+  if(backend==="firestore"){
+    renderCategorizeWidget();
+    loadAllCategorizations();
+  }
 });
 </script>
 </body>

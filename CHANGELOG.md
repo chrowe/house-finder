@@ -9,6 +9,10 @@ tells you which build you're on and which is latest, so you can read down
 from the top and stop once you reach your own build number — everything
 above it is new since you last refreshed.
 
+## Build 41 — 2026-12-17 06:45 ET
+
+Your statuses and notes now save to a database on the site itself, so they follow you to any device once you paste your key, and a new **Claude's Take** column (Fit / Maybe / No, with the reason) shows classifications an agent can add without touching your own calls. Filter it from its column header like the others. A "Copy notes from Firebase" button in the sidebar brings over anything saved before.
+
 ## Build 38 — 2026-10-26 08:28 ET
 
 Added a "My Status" column and filter — see all the properties you've tagged/left notes on at a glance, instead of opening each one individually.
