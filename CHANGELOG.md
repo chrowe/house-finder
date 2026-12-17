@@ -9,7 +9,7 @@ tells you which build you're on and which is latest, so you can read down
 from the top and stop once you reach your own build number — everything
 above it is new since you last refreshed.
 
-## Build 39 — 2026-12-16 21:15 ET
+## Build 39 — 2026-12-17 09:08 ET
 
 Added a Units (min/max) filter to the sidebar, so you can narrow to single-family homes (max 1) or multi-family properties (min 2). Properties with no unit count on their assessor record are left out whenever the filter is set.
 
