@@ -13,6 +13,10 @@ above it is new since you last refreshed.
 
 Added a Showers filter and column (full baths plus 3/4 baths). The Baths column and Bathrooms filter now count baths the way a listing does: a 3/4 bath counts as a full bath and a half bath as 0.5, so 1 full + 1 half reads 1.5. Hover a Baths number for the full/3/4/half breakdown.
 
+## Build 39 — 2026-12-16 21:15 ET
+
+Added a Units (min/max) filter to the sidebar, so you can narrow to single-family homes (max 1) or multi-family properties (min 2). Properties with no unit count on their assessor record are left out whenever the filter is set.
+
 ## Build 38 — 2026-10-26 08:28 ET
 
 Added a "My Status" column and filter — see all the properties you've tagged/left notes on at a glance, instead of opening each one individually.
