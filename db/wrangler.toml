@@ -1,0 +1,13 @@
+# Used only for D1 CLI commands (creating/migrating the database), run from
+# the repo root with `-c db/wrangler.toml`. Deliberately NOT at the repo root:
+# a root wrangler.toml would take over the Cloudflare Pages project's
+# dashboard settings (#108 keeps all Pages config in the dashboard). The
+# site's own D1 binding (name DB) is set in the Pages dashboard instead.
+name = "montpelier-house-finder-db"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "house-finder"
+database_id = "REPLACE_WITH_ID_FROM_wrangler_d1_create"
+migrations_dir = "migrations"

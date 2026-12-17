@@ -24,7 +24,10 @@ matching since there's no shared ID with the base data. See
 A static site — `index.html` fetches `data.json` and does all filtering/sorting/
 mapping client-side. No backend, no build step. This is deliberate: it needs to run
 locally today and deploy as static files with zero infrastructure (#7; GitHub
-Pages at first, Cloudflare Pages since #108 for per-branch previews).
+Pages at first, Cloudflare Pages since #108 for per-branch previews). The one
+server-side piece is a small notes API (`functions/api/`, a Pages Function in
+front of a Cloudflare D1 database, #111) for My Status, notes, and Claude's
+take.
 
 Data is produced by a small pipeline of standalone Python scripts. `fetch.py`
 and `flood.py`/`merge_flood.py` run monthly via a GitHub Actions workflow
@@ -158,5 +161,9 @@ estimate_value.py → data.json        (extrapolates ourEstValue from assessed v
       syncs across devices like the categorization data does
 - [x] "My Status" column/filter (#102) — table-wide view of tagged/noted
       properties, one bulk Firestore read rather than one query per row
+- [x] Notes database on Cloudflare D1 + "Claude's take" column (#111) — My
+      Status/notes move off Firestore (kept as fallback) to a D1-backed API
+      that an agent can also write to, with the agent's Fit/Maybe/No calls in
+      their own table and column so they never overwrite the user's
 - [ ] Embed Street View as an inline image (#74) — needs a Google Maps
       Platform API key (free, no billing account required)
