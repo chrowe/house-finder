@@ -44,9 +44,11 @@ python3 -m http.server 8000
 
 Then open http://localhost:8000/
 
-## Deploying to GitHub Pages
+## Deploying (Cloudflare Pages)
 
-This is a static site (`index.html` + `data.json` + `meta.json` + `version.json` + `flood_zones_map.json`) — no build step. Push to GitHub, then in the repo's Settings → Pages, set the source to "Deploy from branch" / `main` / `root`.
+Live at https://montpelier-house-finder.pages.dev/, hosted on [Cloudflare Pages](https://pages.cloudflare.com/) the same way as [log-heating-oil-price](https://github.com/chrowe/log-heating-oil-price): Cloudflare's GitHub integration deploys `main` to production on every push, and every other branch (feature PRs, and the monthly `automated-data-refresh` PR) gets its own preview at `https://<branch-name-with-slashes-as-dashes>.montpelier-house-finder.pages.dev/`.
+
+This is a static site (`index.html` + `data.json` + `meta.json` + `version.json` + `flood_zones_map.json`) — no build step. One-time setup in the Cloudflare dashboard: Workers & Pages → Create → Pages → Connect to Git → `chrowe/house-finder`, project name `montpelier-house-finder`, production branch `main`, framework preset **None**, build command **empty**, build output directory **`/`**. Nothing in the repo configures it; that's all in the dashboard.
 
 `meta.json` holds a `lastUpdated` timestamp, written by `merge.py`/`merge_listings.py`/`merge_flood.py`/`estimate_value.py` each time they regenerate `data.json`, and shown in the app header.
 

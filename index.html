@@ -396,7 +396,7 @@ function renderMapLegend(){
 }
 
 // Per-property detail page (#25): a plain ?span=<SPAN> link on the existing
-// index.html, not a separate route (GitHub Pages has no server-side routing,
+// index.html, not a separate route (static hosting, no server-side routing,
 // and adding a build step just for routing isn't worth it for one view).
 let detailMap=null;
 function field(label,value){
@@ -600,12 +600,9 @@ $('showFloodZones').onchange=()=>{
 // CHANGELOG.md entry — see AGENTS.md) rather than diffing index.html's raw
 // bytes: smaller to poll, and gives an exact "you're on build X, Y is out"
 // message instead of just "something changed."
-// GitHub Pages serves everything through a CDN (Fastly) with cache-control:
-// max-age=600 — confirmed it ignores both a cache-busting query string and a
-// client Cache-Control: no-cache header, so there's no way to force a bypass
-// from here. Worst case this detects a deploy up to ~10 minutes late; that's
-// a hard ceiling, not something {cache:'no-store'} (browser-cache-only) or
-// this code can improve on.
+// Cloudflare Pages (#108) serves with max-age=0, must-revalidate and clears
+// its edge cache on deploy, so with {cache:'no-store'} a new build shows up
+// at the next 60s poll. (Under GitHub Pages, #48, it could be ~10 min late.)
 let myBuild=null;
 fetch('version.json',{cache:'no-store'}).then(r=>r.json()).then(v=>myBuild=v.build).catch(()=>{});
 function checkForUpdate(){
