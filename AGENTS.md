@@ -272,9 +272,9 @@ without rethinking the rules too.
 - Hosting is **Cloudflare Pages** (#108), set up entirely in the Cloudflare
   dashboard (Git integration, no build command, output directory `/`) — there's
   no config file or deploy workflow in the repo, so don't add one.
-  - Production: https://house-finder.pages.dev/ (deploys from `main`).
+  - Production: https://montpelier-house-finder.pages.dev/ (deploys from `main`).
   - Every branch gets a preview at
-    `https://<branch-name-with-slashes-as-dashes>.house-finder.pages.dev/`,
+    `https://<branch-name-with-slashes-as-dashes>.montpelier-house-finder.pages.dev/`,
     including `automated-data-refresh` — check a PR's preview before merging.
   - The old GitHub Pages site (https://chrowe.github.io/house-finder/) is
     retired. Don't bring it back, and don't add a `.python-version`,

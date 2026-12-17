@@ -128,7 +128,7 @@ estimate_value.py → data.json        (extrapolates ourEstValue from assessed v
       filters (#2)
 - [x] Deploy to GitHub Pages (#7)
 - [x] Move hosting to Cloudflare Pages with a preview per branch (#108) — live
-      at https://house-finder.pages.dev/
+      at https://montpelier-house-finder.pages.dev/
 - [x] Listing status + estimated market value via Realtor.com/HomeHarvest (#21,
       #5 — coverage is partial by design, see limitations above)
 - [x] Finish the full assessor scrape (#3)
