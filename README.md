@@ -90,7 +90,7 @@ Run from the repo root (`npx wrangler login` first):
    npx wrangler pages secret put OWNER_TOKEN --project-name montpelier-house-finder
    npx wrangler pages secret put AGENT_TOKEN --project-name montpelier-house-finder
    ```
-   (Or add them in the dashboard under Settings → Variables and Secrets, as type Secret.)
+   These commands set the Production secrets. Branch previews need their own copy: in the dashboard, Settings → Variables and Secrets → Preview → add `OWNER_TOKEN` and `AGENT_TOKEN` as type **Secret** (same values are fine). The dashboard also works for Production instead of the commands.
 5. Redeploy (push, or Deployments → Retry deployment), open the site, paste the owner key in the sidebar, and press **Copy notes from Firebase** once.
 
 Later schema changes: add a new numbered file in `db/migrations/` and rerun step 2.
