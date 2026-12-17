@@ -9,9 +9,9 @@ tells you which build you're on and which is latest, so you can read down
 from the top and stop once you reach your own build number — everything
 above it is new since you last refreshed.
 
-## Build 40 — 2026-12-17 09:15 ET
+## Build 40 — 2026-12-17 09:45 ET
 
-Added a Showers filter and column (full baths plus 3/4 baths). The Baths column and Bathrooms filter now count baths the way a listing does: a 3/4 bath counts as a full bath and a half bath as 0.5, so 1 full + 1 half reads 1.5. Hover a Baths number for the full/3/4/half breakdown.
+Added a Showers filter and column (full baths plus 3/4 baths). It replaces the Bathrooms filter, which counted full baths only; an old link with a Bathrooms setting now opens with the same number of showers. The Baths column now lists each kind of bath, like "1 full, 2 3/4, 1 half", and sorting it uses a listing-style total (a 3/4 bath counts as 1, a half bath as 0.5).
 
 ## Build 39 — 2026-12-16 21:15 ET
 
