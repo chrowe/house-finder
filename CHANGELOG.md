@@ -9,7 +9,7 @@ tells you which build you're on and which is latest, so you can read down
 from the top and stop once you reach your own build number — everything
 above it is new since you last refreshed.
 
-## Build 41 — 2026-12-19 ET
+## Build 41 — 2026-12-19 09:35 ET
 
 Property boundaries are now drawn on the map (toggle "Show property boundaries"), and the property page outlines that lot and zooms to fit it. Click inside any lot on the map to see its details. Outlines appear after the next data refresh.
 
