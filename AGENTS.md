@@ -87,7 +87,8 @@ properly). Use `uv` instead of fighting that: `uv venv .venv && uv pip install
 
 There's no build step and no backend — `index.html` just fetches `data.json` and
 does everything client-side. Don't add a backend or build step without a real
-reason; the whole point is that this deploys to GitHub Pages as static files.
+reason; the whole point is that this deploys to Cloudflare Pages as plain static
+files (#108, moved from GitHub Pages the same way log-heating-oil-price did).
 
 ## `enrich.py` scrapes a hostile, legacy site — don't "fix" its slowness
 
@@ -271,9 +272,19 @@ without rethinking the rules too.
 - Don't commit `accounts.jsonl`, `letters_done.txt`, `enrich.log`, or `cookies*`
   — they're gitignored on purpose (regenerable scrape state/logs, not shipped
   product). `data.json` **is** committed — it's the actual content the site serves.
-- GitHub Pages serves everything through a CDN (Fastly) with `cache-control:
-  max-age=600`. Confirmed (via curl) that it ignores a cache-busting query
-  string *and* a client `Cache-Control: no-cache` header — there's no way to
-  force a bypass from client-side JS. A deploy can take up to ~10 minutes to
-  actually be visible on the live site; this is a hard ceiling, not a bug to
-  chase. See [#48](https://github.com/chrowe/house-finder/issues/48).
+- Hosting is **Cloudflare Pages** (#108), set up entirely in the Cloudflare
+  dashboard (Git integration, no build command, output directory `/`) — there's
+  no config file or deploy workflow in the repo, so don't add one.
+  - Production: https://montpelier-house-finder.pages.dev/ (deploys from `main`).
+  - Every branch gets a preview at
+    `https://<branch-name-with-slashes-as-dashes>.montpelier-house-finder.pages.dev/`,
+    including `automated-data-refresh` — check a PR's preview before merging.
+  - The old GitHub Pages site (https://chrowe.github.io/house-finder/) is
+    retired. Don't bring it back, and don't add a `.python-version`,
+    `requirements.txt` or `pyproject.toml` at the root without checking:
+    Cloudflare Pages sees those and installs Python on every deploy.
+  - Cloudflare Pages serves files with `Cache-Control: public, max-age=0,
+    must-revalidate` and clears its edge cache on each deploy, so a merge is
+    live within a minute or two of the deploy finishing. The old ~10 minute
+    GitHub Pages (Fastly `max-age=600`) ceiling from
+    [#48](https://github.com/chrowe/house-finder/issues/48) no longer applies.

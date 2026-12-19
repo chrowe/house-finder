@@ -23,7 +23,8 @@ matching since there's no shared ID with the base data. See
 
 A static site — `index.html` fetches `data.json` and does all filtering/sorting/
 mapping client-side. No backend, no build step. This is deliberate: it needs to run
-locally today and deploy to GitHub Pages later with zero infrastructure (#7).
+locally today and deploy as static files with zero infrastructure (#7; GitHub
+Pages at first, Cloudflare Pages since #108 for per-branch previews).
 
 Data is produced by a small pipeline of standalone Python scripts. `fetch.py`
 and `flood.py`/`merge_flood.py` run monthly via a GitHub Actions workflow
@@ -126,7 +127,9 @@ estimate_value.py → data.json        (extrapolates ourEstValue from assessed v
 - [x] Base viewer: fetch VCGI data, filterable table + map (#1)
 - [x] Enrichment pipeline: scrape + merge assessor record-card data, expose as
       filters (#2)
-- [x] Deploy to GitHub Pages (#7) — live at https://chrowe.github.io/house-finder/
+- [x] Deploy to GitHub Pages (#7)
+- [x] Move hosting to Cloudflare Pages with a preview per branch (#108) — live
+      at https://montpelier-house-finder.pages.dev/
 - [x] Listing status + estimated market value via Realtor.com/HomeHarvest (#21,
       #5 — coverage is partial by design, see limitations above)
 - [x] Finish the full assessor scrape (#3)
