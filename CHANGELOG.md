@@ -9,6 +9,10 @@ tells you which build you're on and which is latest, so you can read down
 from the top and stop once you reach your own build number — everything
 above it is new since you last refreshed.
 
+## Build 41 — 2026-12-19 09:35 ET
+
+Property boundaries are now drawn on the map (toggle "Show property boundaries"), and the property page outlines that lot and zooms to fit it. Click inside any lot on the map to see its details. Outlines appear after the next data refresh.
+
 ## Build 40 — 2026-12-17 09:45 ET
 
 Added a Showers filter and column (full baths plus 3/4 baths). It replaces the Bathrooms filter, which counted full baths only; an old link with a Bathrooms setting now opens with the same number of showers. The Baths column now lists each kind of bath, like "1 full, 2 3/4, 1 half", and sorting it uses a listing-style total (a 3/4 bath counts as 1, a half bath as 0.5).

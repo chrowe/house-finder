@@ -114,6 +114,7 @@ tr:hover td{background:color-mix(in srgb,var(--acc) 10%,transparent)}
       <option value="listing">Listing status</option>
     </select>
     <label style="display:inline;margin:0 0 0 16px;font-weight:400;text-transform:none;letter-spacing:normal;font-size:13px;cursor:pointer"><input type="checkbox" id="showFloodZones" style="width:auto;vertical-align:middle"> Show FEMA flood zones</label>
+    <label style="display:inline;margin:0 0 0 16px;font-weight:400;text-transform:none;letter-spacing:normal;font-size:13px;cursor:pointer"><input type="checkbox" id="showParcels" checked style="width:auto;vertical-align:middle"> Show property boundaries</label>
     <span id="mapLegend" style="margin-left:12px;font-size:12px"></span>
   </div>
   <div id="map"></div>
@@ -203,7 +204,7 @@ const COLORBY={
 };
 const $=id=>document.getElementById(id);
 const fmt=n=>n==null?'':'$'+n.toLocaleString();
-let data=[],view=[],sort={k:'address',d:1},shown=100,map,layer,floodLayer,floodZonesData=null,openHF=null;
+let data=[],view=[],sort={k:'address',d:1},shown=100,map,layer,floodLayer,parcelLayer,floodZonesData=null,openHF=null;
 const title=s=>(s||'').replace(/\s+/g,' ').trim();
 function haversineMi([lat1,lng1],lat2,lng2){
   if(lat2==null||lng2==null)return null;
@@ -392,13 +393,16 @@ function applyMyStatuses(map){
   renderHead();
   apply();
 }
+function popupHtml(d){
+  return `<b><a href="?span=${encodeURIComponent(d.span)}" class="addr-link">${esc(d.address)}</a></b>${d.mktStatus?` <span style="color:var(--acc)">· ${esc(MSTATUS[d.mktStatus]||d.mktStatus)}</span>`:''}<br>${esc(d.owner)}<br>${CATS[d.cat]||d.cat} · ${fmt(d.value)} · ${d.acres.toFixed(2)} ac${d.beds?` · ${d.beds}bd/${d.baths??'?'}ba`:''}${d.yearBuilt?` · built ${d.yearBuilt}`:''}${d.mktEstValue?` · est. ${fmt(d.mktEstValue)}`:d.ourEstValue?` · <i title="Rough estimate, not a real market estimate">our est. ${fmt(d.ourEstValue)}</i>`:''}${d.mktUrl?` · <a href="${esc(d.mktUrl)}" target="_blank" rel="noopener">listing</a>`:''}${d.floodRisk!=='minimal'?` · <span style="color:#c0392b">${FLOOD[d.floodRisk]} flood risk</span>`:''}`;
+}
 function drawMap(){
   layer.clearLayers();
   const cb=COLORBY[$('mapColorBy').value];
   view.filter(d=>d.lat).forEach(d=>{
     const color=cb?cb.get(d)[1]:'#1f6f4a';
     L.circleMarker([d.lat,d.lng],{radius:4,weight:1,color,fillOpacity:.6})
-      .bindPopup(`<b><a href="?span=${encodeURIComponent(d.span)}" class="addr-link">${esc(d.address)}</a></b>${d.mktStatus?` <span style="color:var(--acc)">· ${esc(MSTATUS[d.mktStatus]||d.mktStatus)}</span>`:''}<br>${esc(d.owner)}<br>${CATS[d.cat]||d.cat} · ${fmt(d.value)} · ${d.acres.toFixed(2)} ac${d.beds?` · ${d.beds}bd/${d.baths??'?'}ba`:''}${d.yearBuilt?` · built ${d.yearBuilt}`:''}${d.mktEstValue?` · est. ${fmt(d.mktEstValue)}`:d.ourEstValue?` · <i title="Rough estimate, not a real market estimate">our est. ${fmt(d.ourEstValue)}</i>`:''}${d.mktUrl?` · <a href="${esc(d.mktUrl)}" target="_blank" rel="noopener">listing</a>`:''}${d.floodRisk!=='minimal'?` · <span style="color:#c0392b">${FLOOD[d.floodRisk]} flood risk</span>`:''}`).addTo(layer);
+      .bindPopup(popupHtml(d)).addTo(layer);
   });
   renderMapLegend();
 }
@@ -525,9 +529,18 @@ function showDetail(d){
   if(d.lat){
     if(!detailMap){detailMap=L.map('detailMap');L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(detailMap)}
     detailMap.setView([d.lat,d.lng],16);
-    detailMap.eachLayer(l=>{if(l instanceof L.CircleMarker)detailMap.removeLayer(l)});
+    detailMap.eachLayer(l=>{if(l instanceof L.CircleMarker||l instanceof L.Polygon)detailMap.removeLayer(l)});
     L.circleMarker([d.lat,d.lng],{radius:6,weight:2,color:'#1f6f4a',fillOpacity:.8}).addTo(detailMap);
     setTimeout(()=>detailMap.invalidateSize(),0);
+    // Outline this property's lot once the boundary file is in (lazy, shared
+    // with the main map's layer), and zoom to fit it - big rural lots don't
+    // fit at the fixed zoom 16 above.
+    loadParcels().then(()=>{
+      const shape=parcelShapes?.byId.get(d.parcid);
+      if(!shape||currentDetail!==d)return;
+      const poly=L.polygon(lngLatToLatLng(shape.rings),{color:'#1f6f4a',weight:2,fillOpacity:.12,interactive:false}).addTo(detailMap);
+      detailMap.fitBounds(poly.getBounds(),{padding:[20,20],maxZoom:18});
+    });
   }
 }
 function hideDetail(){
@@ -572,7 +585,12 @@ $('findSimilarBtn').onclick=()=>{if(currentDetail)renderSimilar(currentDetail)};
 $('tm').onclick=()=>{
   $('tablewrap').style.display='none';$('map').style.display='block';$('mapControls').style.display='block';$('tm').classList.add('on');$('tt').classList.remove('on');
   if(!map){map=L.map('map').setView([44.26,-72.575],14);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);layer=L.layerGroup().addTo(map);floodLayer=L.layerGroup().addTo(map)}
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);layer=L.layerGroup().addTo(map);floodLayer=L.layerGroup().addTo(map);
+    // Own pane below the overlay pane (z 400), so outlines sit under the
+    // flood zones and the property points and never swallow their clicks.
+    map.createPane('parcels').style.zIndex=390;
+    parcelLayer=L.layerGroup().addTo(map);
+    if($('showParcels').checked)loadParcels().then(drawParcels)}
   map.invalidateSize();drawMap();
 };
 $('tt').onclick=()=>{$('tablewrap').style.display='';$('map').style.display='none';$('mapControls').style.display='none';$('tt').classList.add('on');$('tm').classList.remove('on')};
@@ -601,6 +619,39 @@ function drawFloodZones(){
       .bindTooltip(label).addTo(floodLayer);
   });
 }
+// Property boundary outlines - VCGI parcel polygons, from the same fetch.py
+// request that builds data.json (written simplified/rounded to
+// parcels_map.json). Lazy like the flood zones: only fetched once the map or
+// a property page actually needs it. Drawn on canvas, since ~3,000 polygons
+// as SVG paths noticeably slows panning.
+let parcelShapes=null,parcelsPromise=null;
+function lngLatToLatLng(rings){return rings.map(ring=>ring.map(([x,y])=>[y,x]))}
+function loadParcels(){
+  if(!parcelsPromise)parcelsPromise=fetch('parcels_map.json').then(r=>{if(!r.ok)throw r.status;return r.json()}).then(list=>{
+    const byId=new Map();
+    list.forEach(s=>s.ids.forEach(id=>byId.set(id,s)));
+    parcelShapes={list,byId};
+  }).catch(()=>{});  // file missing (pre-first-refresh) = no outlines, not an error
+  return parcelsPromise;
+}
+function drawParcels(){
+  if(!parcelLayer)return;
+  parcelLayer.clearLayers();
+  if(!$('showParcels').checked||!parcelShapes)return;
+  const renderer=L.canvas({pane:'parcels'});
+  const byParcid=new Map(data.map(d=>[d.parcid,d]));
+  parcelShapes.list.forEach(s=>{
+    const poly=L.polygon(lngLatToLatLng(s.rings),{renderer,pane:'parcels',color:MAPDARK?'#c9d1d9':'#344054',weight:1,opacity:.55,fill:true,fillOpacity:0});
+    // Clicking inside a lot opens that property's popup, same as its point.
+    // Shared condo footprints have several units - list them all.
+    const recs=s.ids.map(id=>byParcid.get(id)).filter(Boolean);
+    if(recs.length)poly.bindPopup(recs.length===1?popupHtml(recs[0]):recs.map(popupHtml).join('<hr style="border:0;border-top:1px solid #ddd">'),{maxHeight:300});
+    poly.addTo(parcelLayer);
+  });
+}
+$('showParcels').onchange=()=>{
+  if($('showParcels').checked)loadParcels().then(drawParcels);else drawParcels();
+};
 $('showFloodZones').onchange=()=>{
   if($('showFloodZones').checked&&!floodZonesData){
     fetch('flood_zones_map.json').then(r=>r.json()).then(d=>{floodZonesData=d;drawFloodZones()}).catch(()=>{});

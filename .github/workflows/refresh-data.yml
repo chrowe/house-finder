@@ -66,7 +66,8 @@ jobs:
             Scheduled/automated refresh of `data.json`:
 
             - `fetch.py` — latest VCGI parcel data (owners, addresses, assessed/Grand
-              List values, new/removed parcels).
+              List values, new/removed parcels), plus the property boundary
+              outlines shown on the map (`parcels_map.json`).
             - `flood.py` + `merge_flood.py` — latest FEMA flood hazard zones
               (both the per-parcel classification and the simplified shapes
               shown on the map, #68).
@@ -84,3 +85,4 @@ jobs:
             data.json
             meta.json
             flood_zones_map.json
+            parcels_map.json
