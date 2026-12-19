@@ -9,5 +9,5 @@ compatibility_date = "2026-12-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "house-finder"
-database_id = "REPLACE_WITH_ID_FROM_wrangler_d1_create"
+database_id = "f3168886-83f5-4fa3-bbf1-d646b634b965"
 migrations_dir = "migrations"
