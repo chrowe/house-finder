@@ -8,7 +8,10 @@ work in the repo without repeating mistakes already made once.
 ## The data pipeline is eight independent scripts, run in order
 
 ```
-fetch.py          → data.json        (fast, ~1 request, safe to rerun anytime)
+fetch.py          → data.json,       (fast, a few paged requests, safe to rerun anytime.
+                    parcels_map.json   Also writes simplified parcel boundary outlines from
+                                       the same VCGI response, for the map's "property
+                                       boundaries" layer and the property page's lot outline.)
 enrich.py         → accounts.jsonl   (slow, hours; resumable; see rate-limit notes below)
 merge.py          → data.json        (fast, joins accounts.jsonl onto data.json by SPAN)
 listings.py       → listings.json    (needs the homeharvest package — see venv note below)

@@ -9,9 +9,20 @@ tells you which build you're on and which is latest, so you can read down
 from the top and stop once you reach your own build number — everything
 above it is new since you last refreshed.
 
-## Build 41 — 2026-12-17 06:45 ET
+## Build 42 — 2026-12-19 10:30 ET
 
 Your statuses and notes now save to a database on the site itself, so they follow you to any device once you paste your key, and a new **Claude's Take** column (Fit / Maybe / No, with the reason) shows classifications an agent can add without touching your own calls. Filter it from its column header like the others. A "Copy notes from Firebase" button in the sidebar brings over anything saved before.
+## Build 41 — 2026-12-19 09:35 ET
+
+Property boundaries are now drawn on the map (toggle "Show property boundaries"), and the property page outlines that lot and zooms to fit it. Click inside any lot on the map to see its details. Outlines appear after the next data refresh.
+
+## Build 40 — 2026-12-17 09:45 ET
+
+Added a Showers filter and column (full baths plus 3/4 baths). It replaces the Bathrooms filter, which counted full baths only; an old link with a Bathrooms setting now opens with the same number of showers. The Baths column now lists each kind of bath, like "1 full, 2 3/4, 1 half", and sorting it uses a listing-style total (a 3/4 bath counts as 1, a half bath as 0.5).
+
+## Build 39 — 2026-12-17 09:08 ET
+
+Added a Units (min/max) filter to the sidebar, so you can narrow to single-family homes (max 1) or multi-family properties (min 2). Properties with no unit count on their assessor record are left out whenever the filter is set.
 
 ## Build 38 — 2026-10-26 08:28 ET
 
