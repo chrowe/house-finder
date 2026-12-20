@@ -9,7 +9,7 @@ tells you which build you're on and which is latest, so you can read down
 from the top and stop once you reach your own build number — everything
 above it is new since you last refreshed.
 
-## Build 44 — 2026-12-20 17:45 ET
+## Build 44 — 2026-12-20 17:33 ET
 
 Two map additions. "Label points with" writes any column's value (year built, beds, est. value...) next to every point. "Built by" is a year slider: slide it back and only properties built in that year or earlier stay on the map, or press Play to watch the town fill in from the oldest building to today.
 
