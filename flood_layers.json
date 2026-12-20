@@ -1,0 +1,9 @@
+[
+ {
+  "id": "current",
+  "kind": "current",
+  "file": "flood_zones_map.json",
+  "label": "Current FEMA map",
+  "effective": null
+ }
+]
