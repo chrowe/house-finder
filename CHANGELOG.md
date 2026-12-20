@@ -9,6 +9,10 @@ tells you which build you're on and which is latest, so you can read down
 from the top and stop once you reach your own build number — everything
 above it is new since you last refreshed.
 
+## Build 44 — 2026-12-20 17:36 ET
+
+Two map additions. "Label points with" writes any column's value (year built, beds, est. value...) next to every point. "Built by" is a year slider: slide it back and only properties built in that year or earlier stay on the map, or press Play to watch the town fill in from the oldest building to today.
+
 ## Build 43 — 2026-12-20 17:33 ET
 
 Each FEMA flood map is now its own layer with its own checkbox on the map and on property pages, so you can overlay maps instead of one replacing the other. The current map is drawn solid, a preliminary or pending FEMA map (once FEMA publishes one for Montpelier) dashed, and earlier maps dotted. When FEMA's map changes, the old one is kept as a "Previous FEMA map" layer. Property pages list the flood risk under each map and say whether it's higher or lower than the current one.

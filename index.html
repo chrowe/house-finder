@@ -60,6 +60,9 @@ tr:hover td{background:color-mix(in srgb,var(--acc) 10%,transparent)}
 #updateBanner button{margin:0 0 0 12px;padding:4px 10px;border:1px solid rgba(255,255,255,.6);border-radius:6px;background:transparent;color:#fff;cursor:pointer}
 #updateBanner a{color:#fff;text-decoration:underline;margin-left:8px}
 @media(max-width:760px){main{grid-template-columns:1fr;height:auto}aside{border-right:0;border-bottom:1px solid var(--line)}#tablewrap{height:70vh;flex:none}#map{height:70vh;flex:none}}
+.map-label{background:none;border:0}
+.map-label span{display:inline-block;white-space:nowrap;font:600 11px/1.2 system-ui,sans-serif;color:#1d2939;background:rgba(255,255,255,.8);padding:0 3px;border-radius:3px;pointer-events:none}
+@media(prefers-color-scheme:dark){.map-label span{color:#e6edf3;background:rgba(13,17,23,.75)}}
 </style>
 </head>
 <body>
@@ -115,7 +118,16 @@ tr:hover td{background:color-mix(in srgb,var(--acc) 10%,transparent)}
     </select>
     <span id="floodToggles"></span>
     <label style="display:inline;margin:0 0 0 16px;font-weight:400;text-transform:none;letter-spacing:normal;font-size:13px;cursor:pointer"><input type="checkbox" id="showParcels" checked style="width:auto;vertical-align:middle"> Show property boundaries</label>
+    <label style="display:inline;margin:0 0 0 16px;font-weight:400;text-transform:none;letter-spacing:normal;font-size:13px">Label points with</label>
+    <select id="mapLabelBy" style="width:auto;display:inline-block;margin-left:6px"><option value="">None</option></select>
     <span id="mapLegend" style="margin-left:12px;font-size:12px"></span>
+    <div id="yearSliderRow" style="margin-top:6px;font-size:13px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span title="Only properties whose current building was built in this year or earlier stay on the map.">Built by</span>
+      <input type="range" id="mapYear" step="1" style="width:260px;max-width:50vw;margin:0;padding:0">
+      <b id="mapYearLabel" style="min-width:5.5em"></b>
+      <button id="mapYearPlay" type="button" style="margin:0;padding:2px 10px" title="Step through the years from the oldest building to today">&#9654; Play</button>
+      <span id="mapYearNote" style="color:var(--mut);font-size:12px"></span>
+    </div>
   </div>
   <div id="map"></div>
 </section>
@@ -205,7 +217,7 @@ const COLORBY={
 };
 const $=id=>document.getElementById(id);
 const fmt=n=>n==null?'':'$'+n.toLocaleString();
-let data=[],view=[],sort={k:'address',d:1},shown=100,map,layer,parcelLayer,openHF=null;
+let data=[],view=[],sort={k:'address',d:1},shown=100,map,layer,parcelLayer,labelLayer,openHF=null;
 const title=s=>(s||'').replace(/\s+/g,' ').trim();
 function haversineMi([lat1,lng1],lat2,lng2){
   if(lat2==null||lng2==null)return null;
@@ -272,6 +284,7 @@ fetch('data.json').then(r=>r.json()).then(rows=>{
   data.forEach(d=>d.pricePerSqft=(d.estValue&&d.sqft)?Math.round(d.estValue/d.sqft):null);
   data.forEach(d=>d.hay=(d.address+' '+d.owner+' '+d.span+' '+d.desc).toLowerCase());
   computeFieldRanges();
+  setupYearSlider();
   // Covers the race where Firestore's bulk categorization load (module
   // script, triggered by anonymous auth) finishes before this data.json
   // fetch does - in that case the module already tried calling
@@ -397,16 +410,99 @@ function applyMyStatuses(map){
 function popupHtml(d){
   return `<b><a href="?span=${encodeURIComponent(d.span)}" class="addr-link">${esc(d.address)}</a></b>${d.mktStatus?` <span style="color:var(--acc)">· ${esc(MSTATUS[d.mktStatus]||d.mktStatus)}</span>`:''}<br>${esc(d.owner)}<br>${CATS[d.cat]||d.cat} · ${fmt(d.value)} · ${d.acres.toFixed(2)} ac${d.beds?` · ${d.beds}bd/${d.baths??'?'}ba`:''}${d.yearBuilt?` · built ${d.yearBuilt}`:''}${d.mktEstValue?` · est. ${fmt(d.mktEstValue)}`:d.ourEstValue?` · <i title="Rough estimate, not a real market estimate">our est. ${fmt(d.ourEstValue)}</i>`:''}${d.mktUrl?` · <a href="${esc(d.mktUrl)}" target="_blank" rel="noopener">listing</a>`:''}${d.floodRisk!=='minimal'?` · <span style="color:#c0392b">${FLOOD[d.floodRisk]} flood risk</span>`:''}`;
 }
+// "Built by" slider (#120): a map-only time machine. At its rightmost
+// position it's off (every point shows, including ones with no year built);
+// anywhere left of that, only properties built in that year or earlier show.
+// It's the year the *current* building went up - anything torn down since
+// isn't in the data at all, so this shows survivors, not the real past town.
+let yearMin=null,yearMax=null,mapPoints=[];
+function mapYearLimit(){
+  if(yearMax==null)return null;
+  const y=+$('mapYear').value;
+  return y>=yearMax?null:y;
+}
 function drawMap(){
   layer.clearLayers();
   const cb=COLORBY[$('mapColorBy').value];
-  view.filter(d=>d.lat).forEach(d=>{
-    const color=cb?cb.get(d)[1]:'#1f6f4a';
-    L.circleMarker([d.lat,d.lng],{radius:4,weight:1,color,fillOpacity:.6})
-      .bindPopup(popupHtml(d)).addTo(layer);
+  const yr=mapYearLimit();
+  const located=view.filter(d=>d.lat);
+  mapPoints=yr==null?located:located.filter(d=>d.yearBuilt!=null&&d.yearBuilt<=yr);
+  mapPoints.forEach(d=>{
+    // Markers are built once per property and reused, so dragging the year
+    // slider (or playing it) only adds/removes layers instead of rebuilding.
+    if(!d._mk)d._mk=L.circleMarker([d.lat,d.lng],{radius:4,weight:1,fillOpacity:.6}).bindPopup(()=>popupHtml(d));
+    d._mk.setStyle({color:cb?cb.get(d)[1]:'#1f6f4a'});
+    d._mk.addTo(layer);
   });
   renderMapLegend();
+  renderYearNote(yr,located);
+  drawLabels();
 }
+function renderYearNote(yr,located){
+  if(yearMax==null)return;
+  $('mapYearLabel').textContent=yr==null?'All years':yr;
+  if(yr==null){$('mapYearNote').textContent='';return}
+  const noYear=located.filter(d=>d.yearBuilt==null).length;
+  $('mapYearNote').textContent=`${mapPoints.length.toLocaleString()} of ${located.length.toLocaleString()} on the map`+(noYear?` (${noYear.toLocaleString()} with no year built are hidden)`:'');
+}
+// Point labels (#120): any table column's value as text beside each point.
+// Only points in (or just outside) the current view get a label, redrawn on
+// pan/zoom, so a zoomed-in map isn't carrying thousands of off-screen labels.
+function mapLabelText(d,k){
+  const v=d[k];
+  if(v==null||v==='')return '';
+  const money=n=>!n?'':n>=1e6?'$'+(n/1e6).toFixed(n>=1e7?0:1)+'M':n>=1e3?'$'+Math.round(n/1e3)+'k':'$'+n;
+  switch(k){
+    case 'value':case 'estValue':case 'lastSalePrice':return money(v);
+    case 'pricePerSqft':return '$'+v.toLocaleString();
+    case 'sqft':return v.toLocaleString();
+    case 'acres':return v.toFixed(2);
+    case 'dist':return v.toFixed(1);
+    case 'baths':return bathBreakdown(d)?String(v):'';
+    case 'floodRisk':return v==='minimal'?'':FLOOD[v]||v;
+    case 'mktStatus':return MSTATUS[v]||v;
+    case 'myStatus':return MYSTATUS[v]||v;
+    default:return String(v);
+  }
+}
+function drawLabels(){
+  if(!labelLayer)return;
+  labelLayer.clearLayers();
+  const k=$('mapLabelBy').value;
+  if(!k)return;
+  const bounds=map.getBounds().pad(0.25);
+  mapPoints.forEach(d=>{
+    if(!bounds.contains([d.lat,d.lng]))return;
+    const t=mapLabelText(d,k);
+    if(!t)return;
+    L.marker([d.lat,d.lng],{interactive:false,keyboard:false,
+      icon:L.divIcon({className:'map-label',html:`<span>${esc(t)}</span>`,iconSize:null,iconAnchor:[-6,8]})}).addTo(labelLayer);
+  });
+}
+function setupYearSlider(){
+  const ys=data.map(d=>d.yearBuilt).filter(y=>y!=null&&y>0);
+  if(!ys.length){$('yearSliderRow').style.display='none';return}
+  yearMin=Math.min(...ys);yearMax=Math.max(...ys);
+  const r=$('mapYear');r.min=yearMin;r.max=yearMax;r.value=yearMax;
+  $('mapYearLabel').textContent='All years';
+}
+let yearPlayTimer=null;
+function stopYearPlay(){clearInterval(yearPlayTimer);yearPlayTimer=null;$('mapYearPlay').innerHTML='&#9654; Play'}
+$('mapYear').addEventListener('input',()=>{if(map)drawMap()});
+$('mapYearPlay').onclick=()=>{
+  if(yearPlayTimer){stopYearPlay();return}
+  const r=$('mapYear');
+  if(+r.value>=yearMax)r.value=yearMin;
+  $('mapYearPlay').innerHTML='&#10074;&#10074; Pause';
+  // ~240 years in about 25 seconds.
+  yearPlayTimer=setInterval(()=>{
+    r.value=Math.min(+r.value+1,yearMax);
+    drawMap();
+    if(+r.value>=yearMax)stopYearPlay();
+  },100);
+};
+$('mapLabelBy').innerHTML='<option value="">None</option>'+COLS.map(([k,l])=>`<option value="${k}">${esc(l)}</option>`).join('');
+$('mapLabelBy').onchange=drawLabels;
 function renderMapLegend(){
   const cb=COLORBY[$('mapColorBy').value];
   $('mapLegend').innerHTML=cb?cb.legend.map(([label,color])=>
@@ -594,6 +690,8 @@ $('tm').onclick=()=>{
     // flood zones and the property points and never swallow their clicks.
     map.createPane('parcels').style.zIndex=390;
     parcelLayer=L.layerGroup().addTo(map);
+    labelLayer=L.layerGroup().addTo(map);
+    map.on('moveend',drawLabels);
     if($('showParcels').checked)loadParcels().then(drawParcels)}
   map.invalidateSize();drawMap();drawFloodZones();
 };
