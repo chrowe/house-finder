@@ -70,7 +70,10 @@ jobs:
               outlines shown on the map (`parcels_map.json`).
             - `flood.py` + `merge_flood.py` — latest FEMA flood hazard zones
               (both the per-parcel classification and the simplified shapes
-              shown on the map, #68).
+              shown on the map, #68). New FEMA editions (preliminary, pending,
+              or the effective map changing) show up as extra files and an
+              entry in `flood_layers.json`; the old map is kept in
+              `flood_zones_history/` rather than overwritten.
 
             Assessor record-card data (beds/baths/sale history) and Realtor.com listing
             data are **not** touched by this workflow — `fetch.py` preserves whatever
@@ -85,4 +88,7 @@ jobs:
             data.json
             meta.json
             flood_zones_map.json
+            flood_layers.json
+            flood_zones_*_map.json
+            flood_zones_history/
             parcels_map.json
