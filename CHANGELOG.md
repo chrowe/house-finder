@@ -9,6 +9,10 @@ tells you which build you're on and which is latest, so you can read down
 from the top and stop once you reach your own build number — everything
 above it is new since you last refreshed.
 
+## Build 43 — 2026-12-20 17:33 ET
+
+Each FEMA flood map is now its own layer with its own checkbox on the map and on property pages, so you can overlay maps instead of one replacing the other. The current map is drawn solid, a preliminary or pending FEMA map (once FEMA publishes one for Montpelier) dashed, and earlier maps dotted. When FEMA's map changes, the old one is kept as a "Previous FEMA map" layer. Property pages list the flood risk under each map and say whether it's higher or lower than the current one.
+
 ## Build 41 — 2026-12-19 09:35 ET
 
 Property boundaries are now drawn on the map (toggle "Show property boundaries"), and the property page outlines that lot and zooms to fit it. Click inside any lot on the map to see its details. Outlines appear after the next data refresh.
