@@ -272,7 +272,25 @@ function updateUrl(){
 fetch('meta.json').then(r=>r.json()).then(m=>{
   if(m.lastUpdated)$('updated').textContent='Data last updated: '+new Date(m.lastUpdated).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'});
 }).catch(()=>{});
+// Last sale: the assessor's record cards (enrich.py) have no sales after
+// about Sept 2024, so a Realtor.com sale (listings.py's sold date/price) that
+// is newer takes its place. Dates within 60 days of each other are the same
+// sale recorded twice (closing vs. deed date): keep the assessor's record,
+// which also names the seller, and take Realtor.com's price only when the
+// assessor has none ($0). Realtor.com rows are matched by street address
+// without the unit number, so every unit in a condo building gets the same
+// sale; a sale shared by more than one parcel can't be pinned to a unit and
+// is ignored.
+function lastSale(r,soldCount){
+  const a=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(r.lastSaleDate||''),m=/^(\d{4})-(\d{2})-(\d{2})/.exec(r.mktSoldDate||'');
+  const aT=a?Date.UTC(a[3],a[1]-1,a[2]):null,mT=m?Date.UTC(m[1],m[2]-1,m[3]):null;
+  const assessor={lastSaleDate:r.lastSaleDate||'',lastSalePrice:r.lastSalePrice??null,grantor:r.grantor||'',lastSaleSrc:a?'assessor':''};
+  if(mT==null||soldCount[r.mktSoldDate+'|'+r.mktSoldPrice]>1)return assessor;
+  if(aT!=null&&mT-aT<=60*864e5){if(!assessor.lastSalePrice&&r.mktSoldPrice)assessor.lastSalePrice=r.mktSoldPrice;return assessor}
+  return {lastSaleDate:`${+m[2]}/${+m[3]}/${m[1]}`,lastSalePrice:r.mktSoldPrice??null,grantor:'',lastSaleSrc:'realtor'};
+}
 fetch('data.json').then(r=>r.json()).then(rows=>{
+  const soldCount={};rows.forEach(r=>{if(r.mktSoldDate){const k=r.mktSoldDate+'|'+r.mktSoldPrice;soldCount[k]=(soldCount[k]||0)+1}});
   data=rows.map(r=>({address:title(r.E911ADDR||r.LOCAPROP||r.DESCPROP),owner:title([r.OWNER1,r.OWNER2].filter(Boolean).join(' / ')),
     cat:r.CAT||'',value:r.REAL_FLV||0,land:r.LAND_LV||0,imp:r.IMPRV_LV||0,hs:r.HSTED_FLV||0,acres:r.ACRESGL||0,span:r.SPAN,lat:r.lat,lng:r.lng,desc:title(r.DESCPROP),
     beds:r.beds??null,fullBaths:r.baths??null,halfBaths:r.halfBaths??null,threeQtrBaths:r.threeQtrBaths??null,
@@ -282,7 +300,7 @@ fetch('data.json').then(r=>r.json()).then(rows=>{
     baths:r.baths!=null?r.baths+(r.threeQtrBaths||0)+0.5*(r.halfBaths||0):null,
     showers:r.baths!=null?r.baths+(r.threeQtrBaths||0):null,
     yearBuilt:r.yearBuilt??null,rooms:r.rooms??null,units:r.units??null,
-    lastSalePrice:r.lastSalePrice??null,lastSaleDate:r.lastSaleDate||'',grantor:r.grantor||'',landClass:r.landClass||'',
+    ...lastSale(r,soldCount),landClass:r.landClass||'',
     dist:haversineMi(DOWNTOWN,r.lat,r.lng),
     mktStatus:r.mktStatus||'',mktEstValue:r.mktEstValue??null,mktListPrice:r.mktListPrice??null,mktUrl:r.mktUrl||'',
     mktSoldPrice:r.mktSoldPrice??null,mktSoldDate:r.mktSoldDate||'',
@@ -622,7 +640,7 @@ function showDetail(d){
     ]),
     group('Sale history',[
       field('Last sale price',d.lastSalePrice?fmt(d.lastSalePrice):null),
-      field('Last sale date',d.lastSaleDate||null),
+      field('Last sale date',d.lastSaleDate?esc(d.lastSaleDate)+(d.lastSaleSrc==='realtor'?' <span style="color:var(--mut)">(from Realtor.com; the town\'s records have no sale this recent)</span>':''):null),
       field('Grantor (seller)',esc(d.grantor)||null),
     ]),
     group('Listing',[

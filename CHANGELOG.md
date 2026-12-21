@@ -13,6 +13,8 @@ above it is new since you last refreshed.
 
 Sorting by Sale Date now goes by date. Before, it sorted the dates as text, so they came out grouped by month (all the 1/… dates, then 10/…, 11/…) instead of oldest to newest. Sales with no date now sort last instead of first, and a $0 Last Sale $ (no recorded price, already hidden on the property page) is now blank in the table and sorts last instead of first. Flood Risk now sorts by severity (minimal, moderate, high, floodway) instead of alphabetically.
 
+Last Sale $ and Sale Date now include sales from 2025 and 2026. The town's records stop around September 2024, so when Realtor.com has a newer sale for a property, that sale is shown instead, and the property page notes it came from Realtor.com. Condo sales that Realtor.com can't match to one unit are left out.
+
 ## Build 44 — 2026-12-20 17:36 ET
 
 Two map additions. "Label points with" writes any column's value (year built, beds, est. value...) next to every point. "Built by" is a year slider: slide it back and only properties built in that year or earlier stay on the map, or press Play to watch the town fill in from the oldest building to today.
