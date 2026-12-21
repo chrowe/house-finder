@@ -164,7 +164,9 @@ const COL_TIPS={baths:'Each kind of bath from the town assessor. Sorting uses a 
 // page hides it too), so it sorts with the blanks rather than as the cheapest.
 const SORTKEY={
   lastSaleDate:d=>{const m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(d.lastSaleDate);return m?m[3]*10000+m[1]*100+ +m[2]:null},
-  lastSalePrice:d=>d.lastSalePrice||null
+  lastSalePrice:d=>d.lastSalePrice||null,
+  // Flood risk sorts by severity, not alphabetically (which put floodway first and moderate last).
+  floodRisk:d=>['minimal','moderate','high','floodway'].indexOf(d.floodRisk)
 };
 const bathBreakdown=d=>[d.fullBaths?`${d.fullBaths} full`:null,d.threeQtrBaths?`${d.threeQtrBaths} 3/4`:null,d.halfBaths?`${d.halfBaths} half`:null].filter(Boolean).join(', ');
 const FLOOD={minimal:'Minimal',moderate:'Moderate',high:'High',floodway:'Floodway'};
