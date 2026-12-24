@@ -9,9 +9,25 @@ tells you which build you're on and which is latest, so you can read down
 from the top and stop once you reach your own build number — everything
 above it is new since you last refreshed.
 
-## Build 42 — 2026-12-19 10:30 ET
+## Build 46 — 2026-12-23 20:40 ET
 
 Your statuses and notes now save to a database on the site itself, so they follow you to any device once you paste your key, and a new **Claude's Take** column (Fit / Maybe / No, with the reason) shows classifications an agent can add without touching your own calls. Filter it from its column header like the others. A "Copy notes from Firebase" button in the sidebar brings over anything saved before.
+## Build 45 — 2026-12-23 20:16 ET
+
+Sorting by Sale Date now goes by date. Before, it sorted the dates as text, so they came out grouped by month (all the 1/… dates, then 10/…, 11/…) instead of oldest to newest. Sales with no date now sort last instead of first, and a $0 Last Sale $ (no recorded price, already hidden on the property page) is now blank in the table and sorts last instead of first. Flood Risk now sorts by severity (minimal, moderate, high, floodway) instead of alphabetically.
+
+Last Sale $ and Sale Date now include sales from 2025 and 2026. The town's records stop around September 2024, so when Realtor.com has a newer sale for a property, that sale is shown instead, and the property page notes it came from Realtor.com. Condo sales that Realtor.com can't match to one unit are left out.
+
+Added a Last sale date filter (from and to) to the sidebar. Set just "from" to find recent sales, or just "to" to find places that haven't sold in a long time. It uses the same dates as the Sale Date column, including newer sales from Realtor.com. Properties with no recorded sale date are left out whenever it's set.
+
+## Build 44 — 2026-12-20 17:36 ET
+
+Two map additions. "Label points with" writes any column's value (year built, beds, est. value...) next to every point. "Built by" is a year slider: slide it back and only properties built in that year or earlier stay on the map, or press Play to watch the town fill in from the oldest building to today.
+
+## Build 43 — 2026-12-20 17:33 ET
+
+Each FEMA flood map is now its own layer with its own checkbox on the map and on property pages, so you can overlay maps instead of one replacing the other. The current map is drawn solid, a preliminary or pending FEMA map (once FEMA publishes one for Montpelier) dashed, and earlier maps dotted. When FEMA's map changes, the old one is kept as a "Previous FEMA map" layer. Property pages list the flood risk under each map and say whether it's higher or lower than the current one.
+
 ## Build 41 — 2026-12-19 09:35 ET
 
 Property boundaries are now drawn on the map (toggle "Show property boundaries"), and the property page outlines that lot and zooms to fit it. Click inside any lot on the map to see its details. Outlines appear after the next data refresh.

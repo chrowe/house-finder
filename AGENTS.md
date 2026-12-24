@@ -20,10 +20,20 @@ flood.py          → flood_zones.json,     (fast, ~1 request, no rate limit —
                     flood_zones_map.json   Writes both: full-precision gitignored input for
                                            merge_flood.py, and a simplified/committed one the
                                            browser fetches for the optional map layer, #68 —
-                                           don't point index.html at flood_zones.json, it's ~7.7MB.)
+                                           don't point index.html at flood_zones.json, it's ~7.7MB.
+                    flood_layers.json,     Also: one committed map file per extra FEMA edition
+                    flood_zones_*_map.json (preliminary/pending, if FEMA has one here) and every
+                    flood_zones_history/   earlier effective map, listed in flood_layers.json;
+                                           each is its own toggle in index.html.)
 merge_flood.py    → data.json        (fast, point-in-polygon of each parcel's centroid)
 estimate_value.py → data.json        (fast, pure computation — no network request at all)
 ```
+
+Never overwrite or delete an old flood map by hand: `flood.py` copies the
+committed `flood_zones_map.json` into `flood_zones_history/` whenever FEMA's
+effective map changes, so the old map stays viewable next to the new one.
+The per-parcel `floodRisk` in `data.json` always follows the current
+(effective) map only; risk under other editions is computed in the browser.
 
 `flood.py`/`merge_flood.py` don't depend on anything else in the pipeline — run
 in any order relative to the others. If Montpelier's parcel bounding box ever

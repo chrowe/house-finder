@@ -19,6 +19,10 @@ aside{padding:12px 16px;overflow:auto;border-right:1px solid var(--line);backgro
 aside label{display:block;margin:10px 0 3px;font-weight:600;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
 input,select{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font:inherit}
 .row{display:flex;gap:6px}
+.date-row{align-items:center}
+.date-row+.date-row{margin-top:6px}
+.date-row span{width:36px;flex:none;color:var(--mut);font-size:13px}
+.date-row input{flex:1;min-width:0}
 .chk-group{display:flex;flex-direction:column;gap:2px;max-height:160px;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:var(--bg)}
 .chk-group label{display:flex;align-items:center;gap:6px;margin:0;font-weight:400;font-size:13px;text-transform:none;letter-spacing:normal;color:var(--fg)}
 .chk-group input{width:auto}
@@ -60,6 +64,9 @@ tr:hover td{background:color-mix(in srgb,var(--acc) 10%,transparent)}
 #updateBanner button{margin:0 0 0 12px;padding:4px 10px;border:1px solid rgba(255,255,255,.6);border-radius:6px;background:transparent;color:#fff;cursor:pointer}
 #updateBanner a{color:#fff;text-decoration:underline;margin-left:8px}
 @media(max-width:760px){main{grid-template-columns:1fr;height:auto}aside{border-right:0;border-bottom:1px solid var(--line)}#tablewrap{height:70vh;flex:none}#map{height:70vh;flex:none}}
+.map-label{background:none;border:0}
+.map-label span{display:inline-block;white-space:nowrap;font:600 11px/1.2 system-ui,sans-serif;color:#1d2939;background:rgba(255,255,255,.8);padding:0 3px;border-radius:3px;pointer-events:none}
+@media(prefers-color-scheme:dark){.map-label span{color:#e6edf3;background:rgba(13,17,23,.75)}}
 </style>
 </head>
 <body>
@@ -93,6 +100,9 @@ tr:hover td{background:color-mix(in srgb,var(--acc) 10%,transparent)}
   <div class="row"><input id="ybmin" type="number" placeholder="min"><input id="ybmax" type="number" placeholder="max"></div>
   <label>Last sale price ($)</label>
   <div class="row"><input id="spmin" type="number" placeholder="min"><input id="spmax" type="number" placeholder="max"></div>
+  <label>Last sale date</label>
+  <div class="row date-row"><span>From</span><input id="sdmin" type="date" aria-label="Last sale date from" title="Last sold on or after this date. Properties with no recorded sale date are left out."></div>
+  <div class="row date-row"><span>To</span><input id="sdmax" type="date" aria-label="Last sale date to" title="Last sold on or before this date. Properties with no recorded sale date are left out."></div>
   <label>Distance to downtown (mi)</label>
   <input id="dist" type="number" step="any" placeholder="within...">
   <button id="reset">Reset filters</button>
@@ -114,9 +124,18 @@ tr:hover td{background:color-mix(in srgb,var(--acc) 10%,transparent)}
       <option value="flood">Flood risk</option>
       <option value="listing">Listing status</option>
     </select>
-    <label style="display:inline;margin:0 0 0 16px;font-weight:400;text-transform:none;letter-spacing:normal;font-size:13px;cursor:pointer"><input type="checkbox" id="showFloodZones" style="width:auto;vertical-align:middle"> Show FEMA flood zones</label>
+    <span id="floodToggles"></span>
     <label style="display:inline;margin:0 0 0 16px;font-weight:400;text-transform:none;letter-spacing:normal;font-size:13px;cursor:pointer"><input type="checkbox" id="showParcels" checked style="width:auto;vertical-align:middle"> Show property boundaries</label>
+    <label style="display:inline;margin:0 0 0 16px;font-weight:400;text-transform:none;letter-spacing:normal;font-size:13px">Label points with</label>
+    <select id="mapLabelBy" style="width:auto;display:inline-block;margin-left:6px"><option value="">None</option></select>
     <span id="mapLegend" style="margin-left:12px;font-size:12px"></span>
+    <div id="yearSliderRow" style="margin-top:6px;font-size:13px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span title="Only properties whose current building was built in this year or earlier stay on the map.">Built by</span>
+      <input type="range" id="mapYear" step="1" style="width:260px;max-width:50vw;margin:0;padding:0">
+      <b id="mapYearLabel" style="min-width:5.5em"></b>
+      <button id="mapYearPlay" type="button" style="margin:0;padding:2px 10px" title="Step through the years from the oldest building to today">&#9654; Play</button>
+      <span id="mapYearNote" style="color:var(--mut);font-size:12px"></span>
+    </div>
   </div>
   <div id="map"></div>
 </section>
@@ -130,7 +149,8 @@ tr:hover td{background:color-mix(in srgb,var(--acc) 10%,transparent)}
     <div id="detailOwner" style="color:var(--mut);margin-bottom:16px"></div>
     <div id="streetViewLink" style="margin-bottom:4px"></div>
     <div id="listingLinks" style="margin-bottom:8px;font-size:13px"></div>
-    <div id="detailMap" style="height:260px;border:1px solid var(--line);border-radius:6px;margin-bottom:20px"></div>
+    <div id="detailMap" style="height:260px;border:1px solid var(--line);border-radius:6px;margin-bottom:6px"></div>
+    <div id="detailFloodToggles" style="margin:0 0 20px -16px;font-size:13px"></div>
     <div id="categorizeWidget" style="margin-bottom:20px"></div>
     <div id="detailFields" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px"></div>
     <div style="margin-top:24px">
@@ -146,6 +166,16 @@ const DOWNTOWN=[44.2601,-72.5754]; // Vermont State House, Montpelier
 const MSTATUS={FOR_SALE:'For sale',CONTINGENT:'Contingent',PENDING:'Pending',OFF_MARKET:'Off market',SOLD:'Sold',FOR_RENT:'For rent'};
 const COLS=[['address','Address'],['myStatus','My Status'],['claudeTake',"Claude's Take"],['mktStatus','Listing'],['beds','Beds',1],['baths','Baths',1],['showers','Showers',1],['sqft','Sq Ft',1],['pricePerSqft','$/Sqft',1],['estValue','Est. Value $',1],['value','Assessed $',1],['acres','Acres',1],['yearBuilt','Year',1],['cat','Type'],['floodRisk','Flood Risk'],['dist','Dist (mi)',1],['lastSalePrice','Last Sale $',1],['lastSaleDate','Sale Date'],['owner','Owner'],['span','SPAN']];
 const COL_TIPS={baths:'Each kind of bath from the town assessor. Sorting uses a listing-style total: a 3/4 bath counts as 1 and a half bath as 0.5.',showers:'Full baths plus 3/4 baths (half baths have no shower).'};
+// Columns whose sort order differs from their raw value. Sale dates are
+// M/D/YYYY strings, which sort by month as text, so they sort as YYYYMMDD
+// numbers instead. A $0 last sale price means no recorded price (the property
+// page hides it too), so it sorts with the blanks rather than as the cheapest.
+const SORTKEY={
+  lastSaleDate:d=>{const m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(d.lastSaleDate);return m?m[3]*10000+m[1]*100+ +m[2]:null},
+  lastSalePrice:d=>d.lastSalePrice||null,
+  // Flood risk sorts by severity, not alphabetically (which put floodway first and moderate last).
+  floodRisk:d=>['minimal','moderate','high','floodway'].indexOf(d.floodRisk)
+};
 const bathBreakdown=d=>[d.fullBaths?`${d.fullBaths} full`:null,d.threeQtrBaths?`${d.threeQtrBaths} 3/4`:null,d.halfBaths?`${d.halfBaths} half`:null].filter(Boolean).join(', ');
 const FLOOD={minimal:'Minimal',moderate:'Moderate',high:'High',floodway:'Floodway'};
 const FLOOD_FULL={minimal:'Minimal / not mapped',moderate:'Moderate (0.2% annual chance)',high:'High (1% annual chance / SFHA)',floodway:'Floodway (highest risk)'};
@@ -216,7 +246,7 @@ const COLORBY={
 };
 const $=id=>document.getElementById(id);
 const fmt=n=>n==null?'':'$'+n.toLocaleString();
-let data=[],view=[],sort={k:'address',d:1},shown=100,map,layer,floodLayer,parcelLayer,floodZonesData=null,openHF=null;
+let data=[],view=[],sort={k:'address',d:1},shown=100,map,layer,parcelLayer,labelLayer,openHF=null;
 const title=s=>(s||'').replace(/\s+/g,' ').trim();
 function haversineMi([lat1,lng1],lat2,lng2){
   if(lat2==null||lng2==null)return null;
@@ -225,7 +255,7 @@ function haversineMi([lat1,lng1],lat2,lng2){
   const a=Math.sin(dLat/2)**2+Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLng/2)**2;
   return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
 }
-const FIELD_IDS=['q','vmin','vmax','amin','amax','hs','imp','beds','sqmin','sqmax','ppsmin','ppsmax','ybmin','ybmax','spmin','spmax','dist','evmin','evmax','unmin','unmax','showers'];
+const FIELD_IDS=['q','vmin','vmax','amin','amax','hs','imp','beds','sqmin','sqmax','ppsmin','ppsmax','ybmin','ybmax','spmin','spmax','sdmin','sdmax','dist','evmin','evmax','unmin','unmax','showers'];
 // Maps each HF (header-filter) key to its URL query-param name — kept as the
 // short names the sidebar controls used to use (cat/mstatus/flood), so old
 // bookmarked/shared URLs still restore correctly.
@@ -261,7 +291,25 @@ function updateUrl(){
 fetch('meta.json').then(r=>r.json()).then(m=>{
   if(m.lastUpdated)$('updated').textContent='Data last updated: '+new Date(m.lastUpdated).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'});
 }).catch(()=>{});
+// Last sale: the assessor's record cards (enrich.py) have no sales after
+// about Sept 2024, so a Realtor.com sale (listings.py's sold date/price) that
+// is newer takes its place. Dates within 60 days of each other are the same
+// sale recorded twice (closing vs. deed date): keep the assessor's record,
+// which also names the seller, and take Realtor.com's price only when the
+// assessor has none ($0). Realtor.com rows are matched by street address
+// without the unit number, so every unit in a condo building gets the same
+// sale; a sale shared by more than one parcel can't be pinned to a unit and
+// is ignored.
+function lastSale(r,soldCount){
+  const a=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(r.lastSaleDate||''),m=/^(\d{4})-(\d{2})-(\d{2})/.exec(r.mktSoldDate||'');
+  const aT=a?Date.UTC(a[3],a[1]-1,a[2]):null,mT=m?Date.UTC(m[1],m[2]-1,m[3]):null;
+  const assessor={lastSaleDate:r.lastSaleDate||'',lastSalePrice:r.lastSalePrice??null,grantor:r.grantor||'',lastSaleSrc:a?'assessor':''};
+  if(mT==null||soldCount[r.mktSoldDate+'|'+r.mktSoldPrice]>1)return assessor;
+  if(aT!=null&&mT-aT<=60*864e5){if(!assessor.lastSalePrice&&r.mktSoldPrice)assessor.lastSalePrice=r.mktSoldPrice;return assessor}
+  return {lastSaleDate:`${+m[2]}/${+m[3]}/${m[1]}`,lastSalePrice:r.mktSoldPrice??null,grantor:'',lastSaleSrc:'realtor'};
+}
 fetch('data.json').then(r=>r.json()).then(rows=>{
+  const soldCount={};rows.forEach(r=>{if(r.mktSoldDate){const k=r.mktSoldDate+'|'+r.mktSoldPrice;soldCount[k]=(soldCount[k]||0)+1}});
   data=rows.map(r=>({address:title(r.E911ADDR||r.LOCAPROP||r.DESCPROP),owner:title([r.OWNER1,r.OWNER2].filter(Boolean).join(' / ')),
     cat:r.CAT||'',value:r.REAL_FLV||0,land:r.LAND_LV||0,imp:r.IMPRV_LV||0,hs:r.HSTED_FLV||0,acres:r.ACRESGL||0,span:r.SPAN,lat:r.lat,lng:r.lng,desc:title(r.DESCPROP),
     beds:r.beds??null,fullBaths:r.baths??null,halfBaths:r.halfBaths??null,threeQtrBaths:r.threeQtrBaths??null,
@@ -271,7 +319,7 @@ fetch('data.json').then(r=>r.json()).then(rows=>{
     baths:r.baths!=null?r.baths+(r.threeQtrBaths||0)+0.5*(r.halfBaths||0):null,
     showers:r.baths!=null?r.baths+(r.threeQtrBaths||0):null,
     yearBuilt:r.yearBuilt??null,rooms:r.rooms??null,units:r.units??null,
-    lastSalePrice:r.lastSalePrice??null,lastSaleDate:r.lastSaleDate||'',grantor:r.grantor||'',landClass:r.landClass||'',
+    ...lastSale(r,soldCount),landClass:r.landClass||'',
     dist:haversineMi(DOWNTOWN,r.lat,r.lng),
     mktStatus:r.mktStatus||'',mktEstValue:r.mktEstValue??null,mktListPrice:r.mktListPrice??null,mktUrl:r.mktUrl||'',
     mktSoldPrice:r.mktSoldPrice??null,mktSoldDate:r.mktSoldDate||'',
@@ -283,6 +331,7 @@ fetch('data.json').then(r=>r.json()).then(rows=>{
   data.forEach(d=>d.pricePerSqft=(d.estValue&&d.sqft)?Math.round(d.estValue/d.sqft):null);
   data.forEach(d=>d.hay=(d.address+' '+d.owner+' '+d.span+' '+d.desc).toLowerCase());
   computeFieldRanges();
+  setupYearSlider();
   // Covers the race where Firestore's bulk categorization load (module
   // script, triggered by anonymous auth) finishes before this data.json
   // fetch does - in that case the module already tried calling
@@ -334,6 +383,9 @@ function apply(){
   const n=id=>$(id).value===''?null:+$(id).value;
   const vmin=n('vmin'),vmax=n('vmax'),amin=n('amin'),amax=n('amax'),evmin=n('evmin'),evmax=n('evmax');
   const bedsMin=n('beds'),ybmin=n('ybmin'),ybmax=n('ybmax'),spmin=n('spmin'),spmax=n('spmax'),distMax=n('dist');
+  // Date inputs give YYYY-MM-DD; compare as the same YYYYMMDD numbers the Sale Date column sorts by.
+  const day=id=>$(id).value?+$(id).value.replace(/-/g,''):null;
+  const sdmin=day('sdmin'),sdmax=day('sdmax'),saleDay=SORTKEY.lastSaleDate;
   const unmin=n('unmin'),unmax=n('unmax');
   const showersMin=n('showers');
   const sqmin=n('sqmin'),sqmax=n('sqmax'),ppsmin=n('ppsmin'),ppsmax=n('ppsmax');
@@ -345,6 +397,7 @@ function apply(){
     &&(ppsmin==null||d.pricePerSqft>=ppsmin)&&(ppsmax==null||d.pricePerSqft<=ppsmax)
     &&(ybmin==null||d.yearBuilt>=ybmin)&&(ybmax==null||d.yearBuilt<=ybmax)
     &&(spmin==null||d.lastSalePrice>=spmin)&&(spmax==null||d.lastSalePrice<=spmax)
+    &&(sdmin==null||(saleDay(d)!=null&&saleDay(d)>=sdmin))&&(sdmax==null||(saleDay(d)!=null&&saleDay(d)<=sdmax))
     &&(distMax==null||(d.dist!=null&&d.dist<=distMax))
     &&(mstatuses.length===0||mstatuses.includes(d.mktStatus||EMPTYV))
     &&(evmin==null||d.estValue>=evmin)&&(evmax==null||d.estValue<=evmax)
@@ -352,8 +405,10 @@ function apply(){
     &&(mines.length===0||mines.includes(d.myStatus||EMPTYV))
     &&(takes.length===0||takes.includes(d.claudeTake||EMPTYV)));
   const {k,d}=sort;
+  const key=SORTKEY[k]||(r=>r[k]);
   view.sort((a,b)=>{
-    const av=a[k],bv=b[k];
+    let av=key(a),bv=key(b);
+    if(av==='')av=null;if(bv==='')bv=null;
     if(av==null&&bv==null)return 0;
     if(av==null)return 1;if(bv==null)return -1;
     return (typeof av=='number'?av-bv:String(av).localeCompare(String(bv),undefined,{numeric:true}))*d;
@@ -362,13 +417,13 @@ function apply(){
 }
 function render(){
   $('count').textContent=`${view.length.toLocaleString()} of ${data.length.toLocaleString()} properties`;
-  $('body').innerHTML=view.slice(0,shown).map(d=>`<tr><td><a href="?span=${encodeURIComponent(d.span)}" class="addr-link">${esc(d.address)}</a></td><td>${d.myStatus?`<span style="color:${d.myStatus==='interested'?'var(--acc)':d.myStatus==='rejected'?'#c0392b':'var(--mut)'}" title="${esc(d.myNotes)}">${MYSTATUS[d.myStatus]||d.myStatus}</span>`:''}</td><td>${d.claudeTake?`<span style="color:${d.claudeTake==='fit'?'var(--acc)':d.claudeTake==='no'?'#c0392b':'var(--mut)'}" title="${esc(d.claudeReason)}">${CLAUDETAKE[d.claudeTake]||esc(d.claudeTake)}</span>`:''}</td><td>${d.mktUrl?`<a href="${esc(d.mktUrl)}" target="_blank" rel="noopener">${esc(MSTATUS[d.mktStatus]||d.mktStatus)}</a>`:d.mktStatus?esc(MSTATUS[d.mktStatus]||d.mktStatus):`<span style="color:var(--mut)">Not listed</span>`}</td><td class="n">${d.beds??''}</td><td class="n">${esc(bathBreakdown(d))}</td><td class="n">${d.showers??''}</td><td class="n">${d.sqft??''}</td><td class="n">${d.pricePerSqft!=null?'$'+d.pricePerSqft.toLocaleString():''}</td><td class="n">${d.mktEstValue!=null?fmt(d.mktEstValue):d.ourEstValue!=null?`<span style="font-style:italic;color:var(--mut)" title="Rough estimate, not a real market estimate: assessed value × the typical ratio of real Realtor.com estimates to assessed value in town.">${fmt(d.ourEstValue)}</span>`:''}</td><td class="n">${fmt(d.value)}</td><td class="n">${d.acres.toFixed(2)}</td><td class="n">${d.yearBuilt??''}</td><td>${CATS[d.cat]||d.cat}</td><td>${d.floodRisk==='minimal'?`<span style="color:var(--mut)">No flood risk</span>`:`<span style="color:${d.floodRisk==='floodway'?'#c0392b':d.floodRisk==='high'?'#e67e22':'var(--mut)'}">${FLOOD[d.floodRisk]}</span>`}</td><td class="n">${d.dist!=null?d.dist.toFixed(1):''}</td><td class="n">${fmt(d.lastSalePrice)}</td><td>${esc(d.lastSaleDate)}</td><td>${esc(d.owner)}</td><td>${esc(d.span)}</td></tr>`).join('');
+  $('body').innerHTML=view.slice(0,shown).map(d=>`<tr><td><a href="?span=${encodeURIComponent(d.span)}" class="addr-link">${esc(d.address)}</a></td><td>${d.myStatus?`<span style="color:${d.myStatus==='interested'?'var(--acc)':d.myStatus==='rejected'?'#c0392b':'var(--mut)'}" title="${esc(d.myNotes)}">${MYSTATUS[d.myStatus]||d.myStatus}</span>`:''}</td><td>${d.claudeTake?`<span style="color:${d.claudeTake==='fit'?'var(--acc)':d.claudeTake==='no'?'#c0392b':'var(--mut)'}" title="${esc(d.claudeReason)}">${CLAUDETAKE[d.claudeTake]||esc(d.claudeTake)}</span>`:''}</td><td>${d.mktUrl?`<a href="${esc(d.mktUrl)}" target="_blank" rel="noopener">${esc(MSTATUS[d.mktStatus]||d.mktStatus)}</a>`:d.mktStatus?esc(MSTATUS[d.mktStatus]||d.mktStatus):`<span style="color:var(--mut)">Not listed</span>`}</td><td class="n">${d.beds??''}</td><td class="n">${esc(bathBreakdown(d))}</td><td class="n">${d.showers??''}</td><td class="n">${d.sqft??''}</td><td class="n">${d.pricePerSqft!=null?'$'+d.pricePerSqft.toLocaleString():''}</td><td class="n">${d.mktEstValue!=null?fmt(d.mktEstValue):d.ourEstValue!=null?`<span style="font-style:italic;color:var(--mut)" title="Rough estimate, not a real market estimate: assessed value × the typical ratio of real Realtor.com estimates to assessed value in town.">${fmt(d.ourEstValue)}</span>`:''}</td><td class="n">${fmt(d.value)}</td><td class="n">${d.acres.toFixed(2)}</td><td class="n">${d.yearBuilt??''}</td><td>${CATS[d.cat]||d.cat}</td><td>${d.floodRisk==='minimal'?`<span style="color:var(--mut)">No flood risk</span>`:`<span style="color:${d.floodRisk==='floodway'?'#c0392b':d.floodRisk==='high'?'#e67e22':'var(--mut)'}">${FLOOD[d.floodRisk]}</span>`}</td><td class="n">${d.dist!=null?d.dist.toFixed(1):''}</td><td class="n">${fmt(d.lastSalePrice||null)}</td><td>${esc(d.lastSaleDate)}</td><td>${esc(d.owner)}</td><td>${esc(d.span)}</td></tr>`).join('');
   $('more').style.display=view.length>shown?'block':'none';
   if(map&&$('map').style.display=='block')drawMap();
 }
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 $('more').onclick=()=>{shown+=200;render()};
-['q','vmin','vmax','amin','amax','hs','imp','beds','sqmin','sqmax','ppsmin','ppsmax','ybmin','ybmax','spmin','spmax','dist','evmin','evmax','unmin','unmax','showers'].forEach(id=>$(id).addEventListener('input',apply));
+['q','vmin','vmax','amin','amax','hs','imp','beds','sqmin','sqmax','ppsmin','ppsmax','ybmin','ybmax','spmin','spmax','sdmin','sdmax','dist','evmin','evmax','unmin','unmax','showers'].forEach(id=>$(id).addEventListener('input',apply));
 function clearAllFilters(){
   document.querySelectorAll('aside input:not([type=checkbox]),aside select').forEach(e=>e.value='');
   Object.values(HF).forEach(h=>h.selected.clear());
@@ -435,16 +490,99 @@ function applyClaudeTakes(map){
 function popupHtml(d){
   return `<b><a href="?span=${encodeURIComponent(d.span)}" class="addr-link">${esc(d.address)}</a></b>${d.mktStatus?` <span style="color:var(--acc)">· ${esc(MSTATUS[d.mktStatus]||d.mktStatus)}</span>`:''}<br>${esc(d.owner)}<br>${CATS[d.cat]||d.cat} · ${fmt(d.value)} · ${d.acres.toFixed(2)} ac${d.beds?` · ${d.beds}bd/${d.baths??'?'}ba`:''}${d.yearBuilt?` · built ${d.yearBuilt}`:''}${d.mktEstValue?` · est. ${fmt(d.mktEstValue)}`:d.ourEstValue?` · <i title="Rough estimate, not a real market estimate">our est. ${fmt(d.ourEstValue)}</i>`:''}${d.mktUrl?` · <a href="${esc(d.mktUrl)}" target="_blank" rel="noopener">listing</a>`:''}${d.floodRisk!=='minimal'?` · <span style="color:#c0392b">${FLOOD[d.floodRisk]} flood risk</span>`:''}`;
 }
+// "Built by" slider (#120): a map-only time machine. At its rightmost
+// position it's off (every point shows, including ones with no year built);
+// anywhere left of that, only properties built in that year or earlier show.
+// It's the year the *current* building went up - anything torn down since
+// isn't in the data at all, so this shows survivors, not the real past town.
+let yearMin=null,yearMax=null,mapPoints=[];
+function mapYearLimit(){
+  if(yearMax==null)return null;
+  const y=+$('mapYear').value;
+  return y>=yearMax?null:y;
+}
 function drawMap(){
   layer.clearLayers();
   const cb=COLORBY[$('mapColorBy').value];
-  view.filter(d=>d.lat).forEach(d=>{
-    const color=cb?cb.get(d)[1]:'#1f6f4a';
-    L.circleMarker([d.lat,d.lng],{radius:4,weight:1,color,fillOpacity:.6})
-      .bindPopup(popupHtml(d)).addTo(layer);
+  const yr=mapYearLimit();
+  const located=view.filter(d=>d.lat);
+  mapPoints=yr==null?located:located.filter(d=>d.yearBuilt!=null&&d.yearBuilt<=yr);
+  mapPoints.forEach(d=>{
+    // Markers are built once per property and reused, so dragging the year
+    // slider (or playing it) only adds/removes layers instead of rebuilding.
+    if(!d._mk)d._mk=L.circleMarker([d.lat,d.lng],{radius:4,weight:1,fillOpacity:.6}).bindPopup(()=>popupHtml(d));
+    d._mk.setStyle({color:cb?cb.get(d)[1]:'#1f6f4a'});
+    d._mk.addTo(layer);
   });
   renderMapLegend();
+  renderYearNote(yr,located);
+  drawLabels();
 }
+function renderYearNote(yr,located){
+  if(yearMax==null)return;
+  $('mapYearLabel').textContent=yr==null?'All years':yr;
+  if(yr==null){$('mapYearNote').textContent='';return}
+  const noYear=located.filter(d=>d.yearBuilt==null).length;
+  $('mapYearNote').textContent=`${mapPoints.length.toLocaleString()} of ${located.length.toLocaleString()} on the map`+(noYear?` (${noYear.toLocaleString()} with no year built are hidden)`:'');
+}
+// Point labels (#120): any table column's value as text beside each point.
+// Only points in (or just outside) the current view get a label, redrawn on
+// pan/zoom, so a zoomed-in map isn't carrying thousands of off-screen labels.
+function mapLabelText(d,k){
+  const v=d[k];
+  if(v==null||v==='')return '';
+  const money=n=>!n?'':n>=1e6?'$'+(n/1e6).toFixed(n>=1e7?0:1)+'M':n>=1e3?'$'+Math.round(n/1e3)+'k':'$'+n;
+  switch(k){
+    case 'value':case 'estValue':case 'lastSalePrice':return money(v);
+    case 'pricePerSqft':return '$'+v.toLocaleString();
+    case 'sqft':return v.toLocaleString();
+    case 'acres':return v.toFixed(2);
+    case 'dist':return v.toFixed(1);
+    case 'baths':return bathBreakdown(d)?String(v):'';
+    case 'floodRisk':return v==='minimal'?'':FLOOD[v]||v;
+    case 'mktStatus':return MSTATUS[v]||v;
+    case 'myStatus':return MYSTATUS[v]||v;
+    default:return String(v);
+  }
+}
+function drawLabels(){
+  if(!labelLayer)return;
+  labelLayer.clearLayers();
+  const k=$('mapLabelBy').value;
+  if(!k)return;
+  const bounds=map.getBounds().pad(0.25);
+  mapPoints.forEach(d=>{
+    if(!bounds.contains([d.lat,d.lng]))return;
+    const t=mapLabelText(d,k);
+    if(!t)return;
+    L.marker([d.lat,d.lng],{interactive:false,keyboard:false,
+      icon:L.divIcon({className:'map-label',html:`<span>${esc(t)}</span>`,iconSize:null,iconAnchor:[-6,8]})}).addTo(labelLayer);
+  });
+}
+function setupYearSlider(){
+  const ys=data.map(d=>d.yearBuilt).filter(y=>y!=null&&y>0);
+  if(!ys.length){$('yearSliderRow').style.display='none';return}
+  yearMin=Math.min(...ys);yearMax=Math.max(...ys);
+  const r=$('mapYear');r.min=yearMin;r.max=yearMax;r.value=yearMax;
+  $('mapYearLabel').textContent='All years';
+}
+let yearPlayTimer=null;
+function stopYearPlay(){clearInterval(yearPlayTimer);yearPlayTimer=null;$('mapYearPlay').innerHTML='&#9654; Play'}
+$('mapYear').addEventListener('input',()=>{if(map)drawMap()});
+$('mapYearPlay').onclick=()=>{
+  if(yearPlayTimer){stopYearPlay();return}
+  const r=$('mapYear');
+  if(+r.value>=yearMax)r.value=yearMin;
+  $('mapYearPlay').innerHTML='&#10074;&#10074; Pause';
+  // ~240 years in about 25 seconds.
+  yearPlayTimer=setInterval(()=>{
+    r.value=Math.min(+r.value+1,yearMax);
+    drawMap();
+    if(+r.value>=yearMax)stopYearPlay();
+  },100);
+};
+$('mapLabelBy').innerHTML='<option value="">None</option>'+COLS.map(([k,l])=>`<option value="${k}">${esc(l)}</option>`).join('');
+$('mapLabelBy').onchange=drawLabels;
 function renderMapLegend(){
   const cb=COLORBY[$('mapColorBy').value];
   $('mapLegend').innerHTML=cb?cb.legend.map(([label,color])=>
@@ -508,6 +646,7 @@ function showDetail(d){
   $('main').style.display='none';
   $('detailView').style.display='block';
   window.onPropertyShown?.(d);
+  showOtherFloodRisks(d);
   $('detailAddr').textContent=d.address;
   $('detailOwner').textContent=d.owner;
   // Google's documented Maps URL scheme (no API key needed) - opens Street
@@ -551,7 +690,7 @@ function showDetail(d){
     ]),
     group('Sale history',[
       field('Last sale price',d.lastSalePrice?fmt(d.lastSalePrice):null),
-      field('Last sale date',d.lastSaleDate||null),
+      field('Last sale date',d.lastSaleDate?esc(d.lastSaleDate)+(d.lastSaleSrc==='realtor'?' <span style="color:var(--mut)">(from Realtor.com; the town\'s records have no sale this recent)</span>':''):null),
       field('Grantor (seller)',esc(d.grantor)||null),
     ]),
     group('Listing',[
@@ -562,7 +701,8 @@ function showDetail(d){
       field('Listing',d.mktUrl?`<a href="${esc(d.mktUrl)}" target="_blank" rel="noopener">View on Realtor.com</a>`:null),
     ]),
     group('Flood risk',[
-      field('Risk level',d.floodRisk==='minimal'?'No flood risk':FLOOD[d.floodRisk]),
+      field('Current FEMA map',floodRiskText(d.floodRisk)),
+      '<div id="otherFloodRisks"></div>',
     ]),
   ].join('');
   if(d.lat){
@@ -571,6 +711,7 @@ function showDetail(d){
     detailMap.eachLayer(l=>{if(l instanceof L.CircleMarker||l instanceof L.Polygon)detailMap.removeLayer(l)});
     L.circleMarker([d.lat,d.lng],{radius:6,weight:2,color:'#1f6f4a',fillOpacity:.8}).addTo(detailMap);
     setTimeout(()=>detailMap.invalidateSize(),0);
+    drawFloodZones();
     // Outline this property's lot once the boundary file is in (lazy, shared
     // with the main map's layer), and zoom to fit it - big rural lots don't
     // fit at the fixed zoom 16 above.
@@ -624,38 +765,134 @@ $('findSimilarBtn').onclick=()=>{if(currentDetail)renderSimilar(currentDetail)};
 $('tm').onclick=()=>{
   $('tablewrap').style.display='none';$('map').style.display='block';$('mapControls').style.display='block';$('tm').classList.add('on');$('tt').classList.remove('on');
   if(!map){map=L.map('map').setView([44.26,-72.575],14);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);layer=L.layerGroup().addTo(map);floodLayer=L.layerGroup().addTo(map);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);layer=L.layerGroup().addTo(map);
     // Own pane below the overlay pane (z 400), so outlines sit under the
     // flood zones and the property points and never swallow their clicks.
     map.createPane('parcels').style.zIndex=390;
     parcelLayer=L.layerGroup().addTo(map);
+    labelLayer=L.layerGroup().addTo(map);
+    map.on('moveend',drawLabels);
     if($('showParcels').checked)loadParcels().then(drawParcels)}
-  map.invalidateSize();drawMap();
+  map.invalidateSize();drawMap();drawFloodZones();
 };
 $('tt').onclick=()=>{$('tablewrap').style.display='';$('map').style.display='none';$('mapControls').style.display='none';$('tt').classList.add('on');$('tm').classList.remove('on')};
 $('mapColorBy').onchange=drawMap;
-// FEMA flood zone shapes (#68) - a separate, simplified/rounded-coordinate
-// file from the full-precision one merge_flood.py uses for classification
-// (that one is ~7.7MB; this is ~350KB). Fetched lazily on first toggle-on
-// since most visits to the map won't care about this layer.
+// FEMA flood zone shapes (#68). Each FEMA map edition is its own layer with
+// its own toggle (flood_layers.json, written by flood.py): the current
+// (effective) map, any preliminary/pending map FEMA has released, and every
+// earlier effective map, so a new map never hides the old one and they can
+// be overlaid. Each file is a simplified/rounded copy (~350KB, vs ~7.7MB at
+// full precision) fetched lazily the first time its layer is needed.
+const FLOOD_LAYERS_DEFAULT=[{id:'current',kind:'current',file:'flood_zones_map.json',label:'Current FEMA map'}];
+// Same risk colours on every layer; the line style tells editions apart.
+const FLOOD_STYLE={
+  current:{weight:1,fillOpacity:.25},
+  pending:{weight:2,dashArray:'8 5',fillOpacity:.08},
+  preliminary:{weight:2,dashArray:'8 5',fillOpacity:.08},
+  previous:{weight:2,dashArray:'2 5',fillOpacity:0},
+};
+const FLOOD_LINE={current:'solid',pending:'dashed',preliminary:'dashed',previous:'dotted'};
+let floodLayers=null,floodLayersPromise=null;
+const floodOn=new Set(),floodData=new Map(),floodDataPromises=new Map(),floodGroups={map:new Map(),detail:new Map()};
+function loadFloodLayers(){
+  if(!floodLayersPromise)floodLayersPromise=fetch('flood_layers.json').then(r=>{if(!r.ok)throw r.status;return r.json()})
+    .catch(()=>FLOOD_LAYERS_DEFAULT)
+    .then(l=>{floodLayers=l.length?l:FLOOD_LAYERS_DEFAULT;renderFloodToggles()});
+  return floodLayersPromise;
+}
+function loadFloodData(fl){
+  if(!floodDataPromises.has(fl.id))floodDataPromises.set(fl.id,fetch(fl.file).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(z=>{floodData.set(fl.id,z)}).catch(()=>{}));
+  return floodDataPromises.get(fl.id);
+}
 function classifyZone(z){
   if(z.sfha)return(z.subty||'').toUpperCase()==='FLOODWAY'?['Floodway',MAPSTATUS.critical]:['High risk (SFHA)',MAPSTATUS.serious];
   if(z.zone==='X'&&(z.subty||'').toUpperCase().includes('0.2 PCT'))return['Moderate risk',MAPSTATUS.warning];
   return null;
 }
+function floodToggleHtml(prefix){
+  const one=floodLayers.length===1;
+  return floodLayers.map(fl=>`<label style="display:inline;margin:0 0 0 16px;font-weight:400;text-transform:none;letter-spacing:normal;font-size:13px;cursor:pointer;white-space:nowrap"><input type="checkbox" data-flood="${esc(fl.id)}" ${floodOn.has(fl.id)?'checked':''} style="width:auto;vertical-align:middle"> ${one?'Show FEMA flood zones':`<span style="display:inline-block;width:18px;vertical-align:middle;border-top:2px ${FLOOD_LINE[fl.kind]||'solid'} ${MAPSTATUS.serious}"></span> ${esc(fl.label)}`}</label>`).join('');
+}
+function renderFloodToggles(){
+  if(!floodLayers)return;
+  $('floodToggles').innerHTML=floodToggleHtml();
+  $('detailFloodToggles').innerHTML=floodToggleHtml();
+}
+document.addEventListener('change',e=>{
+  const id=e.target.dataset?.flood;
+  if(id==null)return;
+  if(e.target.checked)floodOn.add(id);else floodOn.delete(id);
+  renderFloodToggles();  // keep the main map's and property page's boxes in step
+  drawFloodZones();
+});
+// Draws the checked layers onto both maps (whichever exist). Current map on
+// top, then preliminary/pending, then older maps underneath.
 function drawFloodZones(){
-  floodLayer.clearLayers();
-  if(!$('showFloodZones').checked||!floodZonesData)return;
-  floodZonesData.forEach(z=>{
-    const c=classifyZone(z);
-    if(!c)return;
-    const [label,color]=c;
-    // Pass every ring to one L.polygon call (not one polygon per ring) so a
-    // feature's hole rings are cut out rather than rendered as their own
-    // filled shapes - some zones here do have holes (e.g. an AE zone with
-    // an island of higher ground inside it).
-    L.polygon(z.rings.map(ring=>ring.map(([x,y])=>[y,x])),{color,weight:1,fillOpacity:.25})
-      .bindTooltip(label).addTo(floodLayer);
+  if(!floodLayers)return;
+  const targets=[['map',map],['detail',detailMap]].filter(([,m])=>m);
+  floodLayers.slice().reverse().forEach(fl=>{
+    targets.forEach(([key,m])=>{
+      let g=floodGroups[key].get(fl.id);
+      if(!g){g=L.layerGroup();floodGroups[key].set(fl.id,g)}
+      g.clearLayers();
+      if(!floodOn.has(fl.id)){m.removeLayer(g);return}
+      g.addTo(m);
+    });
+    if(!floodOn.has(fl.id))return;
+    if(!floodData.has(fl.id)){loadFloodData(fl).then(()=>{if(floodData.has(fl.id))drawFloodZones()});return}
+    const style=FLOOD_STYLE[fl.kind]||FLOOD_STYLE.current;
+    floodData.get(fl.id).forEach(z=>{
+      const c=classifyZone(z);
+      if(!c)return;
+      const [label,color]=c;
+      // Every ring in one L.polygon call (not one polygon per ring) so a
+      // feature's hole rings are cut out rather than drawn as their own
+      // filled shapes - some zones here have holes.
+      const rings=z.rings.map(ring=>ring.map(([x,y])=>[y,x]));
+      targets.forEach(([key])=>L.polygon(rings,{color,...style}).bindTooltip(`${esc(fl.label)}: ${label}`).addTo(floodGroups[key].get(fl.id)));
+    });
+  });
+}
+// Risk level at one point under a given layer, same rules as merge_flood.py
+// (worst zone wins). Uses the simplified map geometry, so it's approximate
+// within ~10m of a zone edge - only used for the non-current layers on the
+// property page; the current map's level comes from data.json.
+const FLOOD_SEVERITY={minimal:0,moderate:1,high:2,floodway:3};
+function zoneRisk(z){
+  if(z.sfha)return(z.subty||'').toUpperCase()==='FLOODWAY'?'floodway':'high';
+  if(z.zone==='X'&&(z.subty||'').toUpperCase().includes('0.2 PCT'))return'moderate';
+  return'minimal';
+}
+function pointInRings(x,y,rings){
+  let inside=false;
+  for(const ring of rings)for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+    const [x1,y1]=ring[i],[x2,y2]=ring[j];
+    if((y1>y)!==(y2>y)&&x<x1+(y-y1)/(y2-y1)*(x2-x1))inside=!inside;
+  }
+  return inside;
+}
+function riskAt(zones,lng,lat){
+  let best='minimal';
+  for(const z of zones){const r=zoneRisk(z);if(FLOOD_SEVERITY[r]>FLOOD_SEVERITY[best]&&pointInRings(lng,lat,z.rings))best=r}
+  return best;
+}
+function floodRiskText(r){return r==='minimal'?'No flood risk':FLOOD[r]}
+// Fills in the property page's per-map flood rows once each layer's file
+// is in, and marks a change from the current map.
+function showOtherFloodRisks(d){
+  loadFloodLayers().then(()=>{
+    const others=floodLayers.filter(fl=>fl.kind!=='current');
+    if(!others.length||d.lat==null)return;
+    Promise.all(others.map(loadFloodData)).then(()=>{
+      if(currentDetail!==d)return;
+      const rows=others.filter(fl=>floodData.has(fl.id)).map(fl=>{
+        const r=riskAt(floodData.get(fl.id),d.lng,d.lat);
+        const diff=r!==d.floodRisk?` <span style="color:var(--mut)">(${FLOOD_SEVERITY[r]>FLOOD_SEVERITY[d.floodRisk]?'higher':'lower'} than current)</span>`:'';
+        return field(fl.label,floodRiskText(r)+diff);
+      }).join('');
+      const el=$('otherFloodRisks');
+      if(el)el.innerHTML=rows;
+    });
   });
 }
 // Property boundary outlines - VCGI parcel polygons, from the same fetch.py
@@ -691,13 +928,6 @@ function drawParcels(){
 $('showParcels').onchange=()=>{
   if($('showParcels').checked)loadParcels().then(drawParcels);else drawParcels();
 };
-$('showFloodZones').onchange=()=>{
-  if($('showFloodZones').checked&&!floodZonesData){
-    fetch('flood_zones_map.json').then(r=>r.json()).then(d=>{floodZonesData=d;drawFloodZones()}).catch(()=>{});
-  }else{
-    drawFloodZones();
-  }
-};
 
 // Notify if a newer build has been deployed since this page loaded, using
 // version.json's build number (bumped by 1 in every PR alongside a
@@ -707,6 +937,7 @@ $('showFloodZones').onchange=()=>{
 // Cloudflare Pages (#108) serves with max-age=0, must-revalidate and clears
 // its edge cache on deploy, so with {cache:'no-store'} a new build shows up
 // at the next 60s poll. (Under GitHub Pages, #48, it could be ~10 min late.)
+loadFloodLayers();
 let myBuild=null;
 fetch('version.json',{cache:'no-store'}).then(r=>r.json()).then(v=>myBuild=v.build).catch(()=>{});
 function checkForUpdate(){
