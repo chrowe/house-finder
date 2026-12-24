@@ -9,6 +9,9 @@ tells you which build you're on and which is latest, so you can read down
 from the top and stop once you reach your own build number — everything
 above it is new since you last refreshed.
 
+## Build 46 — 2026-12-23 20:40 ET
+
+Your statuses and notes now save to a database on the site itself, so they follow you to any device once you paste your key, and a new **Claude's Take** column (Fit / Maybe / No, with the reason) shows classifications an agent can add without touching your own calls. Filter it from its column header like the others. A "Copy notes from Firebase" button in the sidebar brings over anything saved before.
 ## Build 45 — 2026-12-23 20:16 ET
 
 Sorting by Sale Date now goes by date. Before, it sorted the dates as text, so they came out grouped by month (all the 1/… dates, then 10/…, 11/…) instead of oldest to newest. Sales with no date now sort last instead of first, and a $0 Last Sale $ (no recorded price, already hidden on the property page) is now blank in the table and sorts last instead of first. Flood Risk now sorts by severity (minimal, moderate, high, floodway) instead of alphabetically.

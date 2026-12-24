@@ -42,7 +42,22 @@ python3 estimate_value.py  # compute ourEstValue for parcels with no real mktEst
 python3 -m http.server 8000
 ```
 
-Then open http://localhost:8000/
+Then open http://localhost:8000/. This serves the static site only: My Status
+and notes fall back to Firebase, and there's no Claude's take column data.
+
+To run with the notes database too (needs Node; uses a local SQLite copy of
+D1, nothing in your Cloudflare account):
+
+```bash
+npx wrangler d1 migrations apply house-finder --local -c db/wrangler.toml --persist-to .wrangler/state
+printf 'OWNER_TOKEN=dev-owner\nAGENT_TOKEN=dev-agent\n' > .dev.vars   # gitignored
+npx wrangler pages dev . --persist-to .wrangler/state \
+  --d1 DB=$(sed -n 's/^database_id = "\(.*\)"/\1/p' db/wrangler.toml)
+```
+
+Then open http://localhost:8788/ and paste `dev-owner` as the key. (The
+`--d1 DB=` id has to match `database_id` in `db/wrangler.toml` so both
+commands use the same local database; the `sed` reads it from there.)
 
 ## Deploying (Cloudflare Pages)
 
@@ -54,4 +69,28 @@ This is a static site (`index.html` + `data.json` + `meta.json` + `version.json`
 
 ## Categorizing properties and saved filters
 
-Open any property's detail page to mark it Interested/Maybe/Rejected/Visited and leave notes, and save named filter combinations in the sidebar — both sync across your devices via Firebase, the one deliberate exception to this being a pure static site with no backend. No sign-in needed (this is a single-user tool, so the data is just one shared store). See [AGENTS.md](AGENTS.md) for the Firestore layout, security rules, and a manual setup step (enabling Anonymous Auth) needed before this works.
+Open any property's detail page to mark it Interested/Maybe/Rejected/Visited and leave notes. These are saved in the notes database (Cloudflare D1, #111), which syncs across your devices and also holds **Claude's take**, a separate Fit/Maybe/No column that an agent can fill in without touching your own calls. Anyone with the link can read; editing needs your key, pasted once per browser. Saved filter combinations in the sidebar still sync through Firebase, which is also the fallback for notes when the database isn't reachable. See [AGENTS.md](AGENTS.md) for the API and the Firestore setup.
+
+## Notes database (one-time setup)
+
+Run from the repo root (`npx wrangler login` first):
+
+1. Create the database, then paste the `database_id` it prints into `db/wrangler.toml` and commit it (the id isn't a secret):
+   ```bash
+   npx wrangler d1 create house-finder
+   ```
+2. Create the tables:
+   ```bash
+   npx wrangler d1 migrations apply house-finder --remote -c db/wrangler.toml
+   ```
+3. In the Cloudflare dashboard: Workers & Pages → `montpelier-house-finder` → Settings → Bindings → Add → **D1 database**, variable name **`DB`**, database `house-finder`. Do it for Production, and for Preview too if branch previews should see the same notes.
+4. Make two keys and store them as secrets (each command prompts for the value):
+   ```bash
+   openssl rand -hex 24   # run twice: one owner key, one agent key
+   npx wrangler pages secret put OWNER_TOKEN --project-name montpelier-house-finder
+   npx wrangler pages secret put AGENT_TOKEN --project-name montpelier-house-finder
+   ```
+   These commands set the Production secrets. Branch previews need their own copy: in the dashboard, Settings → Variables and Secrets → Preview → add `OWNER_TOKEN` and `AGENT_TOKEN` as type **Secret** (same values are fine). The dashboard also works for Production instead of the commands.
+5. Redeploy (push, or Deployments → Retry deployment), open the site, paste the owner key in the sidebar, and press **Copy notes from Firebase** once.
+
+Later schema changes: add a new numbered file in `db/migrations/` and rerun step 2.
