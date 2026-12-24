@@ -9,6 +9,10 @@ tells you which build you're on and which is latest, so you can read down
 from the top and stop once you reach your own build number — everything
 above it is new since you last refreshed.
 
+## Build 47 — 2026-12-23 21:16 ET
+
+You can now open a property page in a new tab: Cmd-click (Ctrl-click on Windows) an address in the table, on the map, or in the similar-properties list. Shift-click opens a new window. A normal click still opens it in place.
+
 ## Build 46 — 2026-12-23 20:40 ET
 
 Your statuses and notes now save to a database on the site itself, so they follow you to any device once you paste your key, and a new **Claude's Take** column (Fit / Maybe / No, with the reason) shows classifications an agent can add without touching your own calls. Filter it from its column header like the others. A "Copy notes from Firebase" button in the sidebar brings over anything saved before.

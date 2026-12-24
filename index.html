@@ -741,6 +741,9 @@ function showDetailFromUrl(){
 // is already a same-page SPA everywhere else (tabs, filters), so reloading
 // the whole document just to view one property would be a jarring step down.
 document.addEventListener('click',e=>{
+  // Cmd/Ctrl/Shift/Alt-click means "new tab/window/download" - leave it to
+  // the browser, the plain href already works on its own.
+  if(e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
   const a=e.target.closest('.addr-link');
   if(!a)return;
   e.preventDefault();
