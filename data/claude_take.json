@@ -1,0 +1,733 @@
+{
+ "items": [
+  {
+   "span": "405-126-12746",
+   "address": "1 Clarendon Ave",
+   "class": "Fit",
+   "reason": "5 bd and 2 showers in one house: room for 3 beds + 2 offices; 0.39 ac, check flat space.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-13006",
+   "address": "10 Park Ave",
+   "class": "Fit",
+   "reason": "4 bd plus another room (8 rooms) and 2 showers; 0.24 ac, Airstream parking unlikely.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-12253",
+   "address": "11 Woodrow Ave",
+   "class": "Fit",
+   "reason": "4 bd plus another room (8 rooms) and 2 showers; 0.49 ac, check flat space.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-10214",
+   "address": "111 Bliss Rd",
+   "class": "Fit",
+   "reason": "4 bd plus another room (10 rooms) and 3 showers; 10.3 ac, likely room for the Airstream (check it is flat).",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-10686",
+   "address": "111 North St",
+   "class": "Fit",
+   "reason": "4 bd plus another room (8 rooms) and 2 showers; 0.22 ac, Airstream parking unlikely.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-10402",
+   "address": "12 Clarendon Ave",
+   "class": "Fit",
+   "reason": "4 bd plus another room (9 rooms) and 2 showers; 0.58 ac, check flat space.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-10932",
+   "address": "128 Northfield St",
+   "class": "Fit",
+   "reason": "5 bd and 2 showers in one house: room for 3 beds + 2 offices; 1.89 ac, likely room for the Airstream (check it is flat).",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-10685",
+   "address": "14 Colonial Dr",
+   "class": "Fit",
+   "reason": "4 bd plus another room (8 rooms) and 2 showers; 0.77 ac, check flat space.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-12026",
+   "address": "14 North Park Dr",
+   "class": "Fit",
+   "reason": "5 bd and 2 showers in one house: room for 3 beds + 2 offices; 0.4 ac, check flat space.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-12211",
+   "address": "15 Loomis St",
+   "class": "Fit",
+   "reason": "4 bd plus another room (10 rooms) and 2 showers; 0.4 ac, check flat space.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-10751",
+   "address": "150 Connor Rd",
+   "class": "Fit",
+   "reason": "4 bd plus another room (8 rooms) and 2 showers; 4.21 ac, likely room for the Airstream (check it is flat).",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-12214",
+   "address": "153 Dover Rd",
+   "class": "Fit",
+   "reason": "4 bd plus another room (8 rooms) and 2 showers; 0.69 ac, check flat space.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-11686",
+   "address": "167 Chestnut Hill Rd",
+   "class": "Fit",
+   "reason": "4 bd plus another room (8 rooms) and 2 showers; 0.65 ac, check flat space.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-12607",
+   "address": "18 Woodcrest Rd",
+   "class": "Fit",
+   "reason": "4 bd plus another room (8 rooms) and 2 showers; 0.56 ac, check flat space.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-11613",
+   "address": "182 Forest Dr",
+   "class": "Fit",
+   "reason": "5 bd and 3 showers in one house: room for 3 beds + 2 offices; 1.72 ac, likely room for the Airstream (check it is flat).",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-10788",
+   "address": "19 Clarendon Ave",
+   "class": "Fit",
+   "reason": "4 bd plus another room (9 rooms) and 3 showers; 0.56 ac, check flat space.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-11887",
+   "address": "19 Greenock Ave",
+   "class": "Fit",
+   "reason": "6 bd and 2 showers in one house: room for 3 beds + 2 offices; 0.7 ac, check flat space.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-11754",
+   "address": "2 Summer St",
+   "class": "Fit",
+   "reason": "4 bd plus another room (9 rooms) and 2 showers; 0.81 ac, check flat space.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-13403",
+   "address": "20 Bailey Ave",
+   "class": "Fit",
+   "reason": "5 bd and 2 showers in one house: room for 3 beds + 2 offices; 0.36 ac, check flat space.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-11317",
+   "address": "20 Corse St",
+   "class": "Fit",
+   "reason": "5 bd and 2 showers in one house: room for 3 beds + 2 offices; 2.76 ac, likely room for the Airstream (check it is flat).",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-11222",
+   "address": "212 Chestnut Hill Rd",
+   "class": "Fit",
+   "reason": "4 bd plus another room (8 rooms) and 2 showers; 1.7 ac, likely room for the Airstream (check it is flat).",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-11434",
+   "address": "227 Chestnut Hill Rd",
+   "class": "Fit",
+   "reason": "4 bd plus another room (8 rooms) and 2 showers; 1.28 ac, likely room for the Airstream (check it is flat).",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-11190",
+   "address": "240 Towne Hill Rd",
+   "class": "Fit",
+   "reason": "Main house 5 bd, 1 full + two 3/4 baths, plus 2 flexible rooms for offices; 1-2 bd apartment over the garage. Renovated 1848 farmhouse, 0.9 ac, 3-bay garage (Redfin).",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-12582",
+   "address": "242 Westwood Dr",
+   "class": "Fit",
+   "reason": "4 bd plus another room (9 rooms) and 3 showers; 0.44 ac, check flat space.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-12452",
+   "address": "25 Ridge St",
+   "class": "Fit",
+   "reason": "5 bd and 2 showers in one house: room for 3 beds + 2 offices; 0.21 ac, Airstream parking unlikely.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-11612",
+   "address": "26 Woodrow Ave",
+   "class": "Fit",
+   "reason": "4 bd plus another room (10 rooms) and 2 showers; 0.23 ac, Airstream parking unlikely.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-11354",
+   "address": "292 Westwood Dr",
+   "class": "Fit",
+   "reason": "4 bd plus another room (9 rooms) and 2 showers; 0.71 ac, check flat space.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-11628",
+   "address": "3 Kemp Ave",
+   "class": "Fit",
+   "reason": "5 bd and 2 showers in one house: room for 3 beds + 2 offices; 0.33 ac, check flat space.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-11310",
+   "address": "33 Colonial Dr",
+   "class": "Fit",
+   "reason": "6 bd and 3 showers in one house: room for 3 beds + 2 offices; 0.52 ac, check flat space.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-10302",
+   "address": "33 Hubbard St",
+   "class": "Fit",
+   "reason": "8 bd and 2 showers in one house: room for 3 beds + 2 offices; 0.59 ac, check flat space.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-13010",
+   "address": "34 Wheelock St",
+   "class": "Fit",
+   "reason": "4 bd plus another room (8 rooms) and 2 showers; 3.8 ac, likely room for the Airstream (check it is flat).",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-10954",
+   "address": "37 Terrace St",
+   "class": "Fit",
+   "reason": "5 bd and 2 showers in one house: room for 3 beds + 2 offices; 0.25 ac, Airstream parking unlikely.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-11916",
+   "address": "39 Terrace St",
+   "class": "Fit",
+   "reason": "4 bd plus another room (9 rooms) and 2 showers; 0.23 ac, Airstream parking unlikely.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-11676",
+   "address": "4 First Ave",
+   "class": "Fit",
+   "reason": "4 bd plus another room (9 rooms) and 2 showers; 0.47 ac, check flat space.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-11957",
+   "address": "4 Pearl St",
+   "class": "Fit",
+   "reason": "4 bd plus another room (9 rooms) and 2 showers; 0.2 ac, Airstream parking unlikely.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-12586",
+   "address": "4 Woodrow Ave",
+   "class": "Fit",
+   "reason": "4 bd plus another room (8 rooms) and 2 showers; 0.5 ac, check flat space.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-10670",
+   "address": "41 Clarendon Ave",
+   "class": "Fit",
+   "reason": "4 bd plus another room (8 rooms) and 2 showers; 0.3 ac, check flat space.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-13093",
+   "address": "45 Liberty St",
+   "class": "Fit",
+   "reason": "5 bd and 2 showers in one house: room for 3 beds + 2 offices; 0.2 ac, Airstream parking unlikely.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-10231",
+   "address": "484 Elm St",
+   "class": "Fit",
+   "reason": "4 bd plus another room (10 rooms) and 3 showers; 2.5 ac, likely room for the Airstream (check it is flat).",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-12709",
+   "address": "5 Tracy St",
+   "class": "Fit",
+   "reason": "5 bd and 3 showers in one house: room for 3 beds + 2 offices; 0.25 ac, Airstream parking unlikely.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-11444",
+   "address": "59 Terrace St",
+   "class": "Fit",
+   "reason": "5 bd and 2 showers in one house: room for 3 beds + 2 offices; 0.85 ac, check flat space.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-13421",
+   "address": "6 McKinley St",
+   "class": "Fit",
+   "reason": "4 bd plus another room (9 rooms) and 3 showers; 0.2 ac, Airstream parking unlikely.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-11705",
+   "address": "6 Richardson St",
+   "class": "Fit",
+   "reason": "4 bd plus another room (8 rooms) and 2 showers; 0.2 ac, Airstream parking unlikely.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-10521",
+   "address": "75 College St",
+   "class": "Fit",
+   "reason": "5 bd and 3 showers in one house: room for 3 beds + 2 offices; 0.49 ac, check flat space.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-10103",
+   "address": "75 Dyer Ave",
+   "class": "Fit",
+   "reason": "5 bd and 2 showers in one house: room for 3 beds + 2 offices; 6 ac, likely room for the Airstream (check it is flat).",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-11919",
+   "address": "76 Greenock Ave",
+   "class": "Fit",
+   "reason": "4 bd plus another room (8 rooms) and 2 showers; 2.48 ac, likely room for the Airstream (check it is flat).",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-13075",
+   "address": "8 Kent St",
+   "class": "Fit",
+   "reason": "4 bd plus another room (8 rooms) and 2 showers; 0.22 ac, Airstream parking unlikely.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-13056",
+   "address": "82 Westwood Dr",
+   "class": "Fit",
+   "reason": "4 bd plus another room (8 rooms) and 2 showers; 0.64 ac, check flat space.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-12407",
+   "address": "87 College St",
+   "class": "Fit",
+   "reason": "4 bd plus another room (9 rooms) and 3 showers; 0.49 ac, check flat space.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-13065",
+   "address": "9 Clarendon Ave",
+   "class": "Fit",
+   "reason": "6 bd and 2 showers in one house: room for 3 beds + 2 offices; 0.42 ac, check flat space.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-13073",
+   "address": "1 Colonial Dr",
+   "class": "Maybe",
+   "reason": "4 bd and only 7 rooms, so maybe one room short for 2 offices; 2 showers; 0.38 ac, check flat space.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-11672",
+   "address": "1 Graham Terr",
+   "class": "Maybe",
+   "reason": "4 bd and only 7 rooms, so maybe one room short for 2 offices; 2 showers; 0.49 ac, check flat space.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-11387",
+   "address": "12 Park Ave",
+   "class": "Maybe",
+   "reason": "Unit split unknown; if the apartment is small, the main unit could have about 3 bd and 2 showers. 0.42 ac.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-12678",
+   "address": "137 Woodcrest Rd",
+   "class": "Maybe",
+   "reason": "4 bd and only 7 rooms, so maybe one room short for 2 offices; 2 showers; 0.36 ac, check flat space.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-11897",
+   "address": "14 Parkside Dr",
+   "class": "Maybe",
+   "reason": "4 bd and only 7 rooms, so maybe one room short for 2 offices; 2 showers; 0.59 ac, check flat space.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-11713",
+   "address": "145 Northfield St",
+   "class": "Maybe",
+   "reason": "Unit split unknown; if the apartment is small, the main unit could have about 3 bd and 2 showers. 2.18 ac.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-11293",
+   "address": "15 McKinley St",
+   "class": "Maybe",
+   "reason": "Unit split unknown; if the apartment is small, the main unit could have about 4 bd and 3 showers. 0.34 ac.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-10334",
+   "address": "15 River St",
+   "class": "Maybe",
+   "reason": "4 bd and only 7 rooms, so maybe one room short for 2 offices; 3 showers; 0.28 ac, Airstream parking unlikely.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-11059",
+   "address": "175 River St",
+   "class": "Maybe",
+   "reason": "Unit split unknown; if the apartment is small, the main unit could have about 5 bd and 3 showers. 0.28 ac.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-11525",
+   "address": "19 Bailey Ave",
+   "class": "Maybe",
+   "reason": "Unit split unknown; main could have 3 bd and 2 showers. Rooftop solar (2019 permit), attached garage, 0.33 ac (Redfin).",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-11043",
+   "address": "23 Terrace St",
+   "class": "Maybe",
+   "reason": "Unit split unknown; if the apartment is small, the main unit could have about 3 bd and 2 showers. 0.52 ac.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-12268",
+   "address": "240 Spring Hollow Ln",
+   "class": "Maybe",
+   "reason": "4 bd and only 7 rooms, so maybe one room short for 2 offices; 3 showers; 1.19 ac, likely room for the Airstream (check it is flat).",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-12986",
+   "address": "25 Bailey Ave",
+   "class": "Maybe",
+   "reason": "Old record: 1st floor 2 bd/1.5 ba, 2nd 3 bd/1 ba, 3rd 2 bd; listing said it can be converted to a single home with income. Fits only after that work.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-12327",
+   "address": "25 Hubbard St",
+   "class": "Maybe",
+   "reason": "Unit split unknown; if the apartment is small, the main unit could have about 3 bd and 2 showers. 0.44 ac.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-12108",
+   "address": "26 Liberty St",
+   "class": "Maybe",
+   "reason": "Unit split unknown; if the apartment is small, the main unit could have about 5 bd and 2 showers. 0.22 ac.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-10940",
+   "address": "28 Loomis St",
+   "class": "Maybe",
+   "reason": "Unit split unknown; main could have 4 bd and 2 showers. Attached garage, 0.51 ac (Redfin).",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-12990",
+   "address": "3 Shamrock Ln",
+   "class": "Maybe",
+   "reason": "3 units; town data shows only 4 bd in all, which looks undercounted, so the unit split is unknown. 4 showers, 1.05 ac.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-10892",
+   "address": "3 Tremont St",
+   "class": "Maybe",
+   "reason": "4 bd and only 7 rooms, so maybe one room short for 2 offices; 2 showers; 0.5 ac, check flat space.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-12454",
+   "address": "300 Elm St",
+   "class": "Maybe",
+   "reason": "Owner unit 3 bd + office, 2 baths, so one room short; two 2 bd rentals. Level backyard, 6+ parking spaces (Redfin).",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-11624",
+   "address": "304 Berlin St",
+   "class": "Maybe",
+   "reason": "4 bd and only 7 rooms, so maybe one room short for 2 offices; 3 showers; 1.94 ac, likely room for the Airstream (check it is flat).",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-13443",
+   "address": "31 Terrace St",
+   "class": "Maybe",
+   "reason": "4 bd and only 7 rooms, so maybe one room short for 2 offices; 3 showers; 1.01 ac, likely room for the Airstream (check it is flat).",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-12905",
+   "address": "35 Loomis St",
+   "class": "Maybe",
+   "reason": "Has a 1 bd apartment, so the main house is about 3 bd; 4.5 baths. Extensively renovated, EV charging, 0.25 ac (Redfin).",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-12301",
+   "address": "39 Clarendon Ave",
+   "class": "Maybe",
+   "reason": "4 bd and only 7 rooms, so maybe one room short for 2 offices; 3 showers; 0.35 ac, check flat space.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-10058",
+   "address": "4 Emmons St",
+   "class": "Maybe",
+   "reason": "Unit split unknown; if the apartment is small, the main unit could have about 3 bd and 2 showers. 0.28 ac.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-10501",
+   "address": "46 Phillips Rd",
+   "class": "Maybe",
+   "reason": "4 bd and only 7 rooms, so maybe one room short for 2 offices; 2 showers; 0.47 ac, check flat space.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-12700",
+   "address": "472 Elm St",
+   "class": "Maybe",
+   "reason": "4 bd and only 7 rooms, so maybe one room short for 2 offices; 2 showers; 0.4 ac, check flat space.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-12524",
+   "address": "56 Westwood Dr",
+   "class": "Maybe",
+   "reason": "4 bd and only 7 rooms, so maybe one room short for 2 offices; 3 showers; 0.68 ac, check flat space.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-11257",
+   "address": "57 College St",
+   "class": "Maybe",
+   "reason": "Town lists 2 dwellings on the lot; how beds and baths split between them is unknown.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-13382",
+   "address": "59 College St",
+   "class": "Maybe",
+   "reason": "Owner unit 4 bd, 2 ba, about 1,700 sq ft, so one room short of 3 beds + 2 offices; two renovated 2 bd rentals. 1.7 ac, 3-car garage (2018 listing).",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-11795",
+   "address": "670 Gould Hill Rd",
+   "class": "Maybe",
+   "reason": "4 bd and only 6 rooms, so maybe one room short for 2 offices; 3 showers; 13.37 ac, likely room for the Airstream (check it is flat).",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-11105",
+   "address": "8 Hubbard St",
+   "class": "Maybe",
+   "reason": "Unit split unknown; if the apartment is small, the main unit could have about 3 bd and 2 showers. 0.24 ac.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-12353",
+   "address": "8 Redstone Ave",
+   "class": "Maybe",
+   "reason": "4 bd and only 7 rooms, so maybe one room short for 2 offices; 2 showers; 0.24 ac, Airstream parking unlikely.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-13248",
+   "address": "9 Judson Dr",
+   "class": "Maybe",
+   "reason": "Has an accessory apartment; 4 bd and 3 full baths in all, so the main house may have only 3 bd.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-11823",
+   "address": "164 Barre St",
+   "class": "No",
+   "reason": "Duplex with only 2 baths for 8 bd, so the main unit likely has 1 shower.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-12645",
+   "address": "164 Hill St",
+   "class": "No",
+   "reason": "2 showers across 2 units, so the main unit likely has 1.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-11989",
+   "address": "18 Winter St",
+   "class": "No",
+   "reason": "2 showers across 2 units, so the main unit likely has 1.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-11193",
+   "address": "202 Barre St",
+   "class": "No",
+   "reason": "2 showers across 2 units, so the main unit likely has 1.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-11467",
+   "address": "207 Berlin St",
+   "class": "No",
+   "reason": "3 showers across 3 units, so the main unit likely has 1.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-12265",
+   "address": "21 Loomis St",
+   "class": "No",
+   "reason": "Two-family with 2 showers in all, so the main unit likely has 1 shower (Redfin).",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-10856",
+   "address": "230 Perkins Rd",
+   "class": "No",
+   "reason": "2 showers across 2 units, so the main unit likely has 1.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-12341",
+   "address": "24 Sibley Ave",
+   "class": "No",
+   "reason": "3 units (one 1 bd, two 3+ bd) sharing 3 baths, so each unit likely has 1 shower (Redfin).",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-12075",
+   "address": "262 North St",
+   "class": "No",
+   "reason": "2 showers across 2 units, so the main unit likely has 1.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-12342",
+   "address": "28 Sibley Ave",
+   "class": "No",
+   "reason": "Two-family with 4 bd and 2 showers in all, so the main unit likely has 3 bd or fewer and 1 shower.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-11158",
+   "address": "3 Wilder St",
+   "class": "No",
+   "reason": "A 3-apartment building with 4 bd in all; no unit big enough.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-11727",
+   "address": "5 Taplin St",
+   "class": "No",
+   "reason": "2 showers across 2 units, so the main unit likely has 1.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-10949",
+   "address": "50 Liberty St",
+   "class": "No",
+   "reason": "2 showers across 2 units, so the main unit likely has 1.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-10473",
+   "address": "6 Kemp Ave",
+   "class": "No",
+   "reason": "2 showers across 2 units, so the main unit likely has 1.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-12450",
+   "address": "610 Elm St",
+   "class": "No",
+   "reason": "Listing gives the main house 4 bd but only 1.5 baths (1 shower); 2 bd apartment over the garage.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-12782",
+   "address": "62 College St",
+   "class": "No",
+   "reason": "2 showers across 2 units, so the main unit likely has 1.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-10424",
+   "address": "64 College St",
+   "class": "No",
+   "reason": "Two attached 3 bd homes side by side; neither has room for 3 beds + 2 offices (Redfin).",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-12361",
+   "address": "79 East State St",
+   "class": "No",
+   "reason": "2 showers across 2 units, so the main unit likely has 1.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-11251",
+   "address": "8 Fuller St",
+   "class": "No",
+   "reason": "3 showers across 3 units, so the main unit likely has 1.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-13054",
+   "address": "8 Summit St",
+   "class": "No",
+   "reason": "2 showers across 2 units, so the main unit likely has 1.",
+   "source": "claude 2026-12-17"
+  },
+  {
+   "span": "405-126-10883",
+   "address": "99 East State St",
+   "class": "No",
+   "reason": "A 3-apartment building with 5 bd in all; no unit big enough.",
+   "source": "claude 2026-12-17"
+  }
+ ],
+ "replace": false
+}
