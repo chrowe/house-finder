@@ -19,6 +19,10 @@ aside{padding:12px 16px;overflow:auto;border-right:1px solid var(--line);backgro
 aside label{display:block;margin:10px 0 3px;font-weight:600;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
 input,select{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font:inherit}
 .row{display:flex;gap:6px}
+.date-row{align-items:center}
+.date-row+.date-row{margin-top:6px}
+.date-row span{width:36px;flex:none;color:var(--mut);font-size:13px}
+.date-row input{flex:1;min-width:0}
 .chk-group{display:flex;flex-direction:column;gap:2px;max-height:160px;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:var(--bg)}
 .chk-group label{display:flex;align-items:center;gap:6px;margin:0;font-weight:400;font-size:13px;text-transform:none;letter-spacing:normal;color:var(--fg)}
 .chk-group input{width:auto}
@@ -96,6 +100,9 @@ tr:hover td{background:color-mix(in srgb,var(--acc) 10%,transparent)}
   <div class="row"><input id="ybmin" type="number" placeholder="min"><input id="ybmax" type="number" placeholder="max"></div>
   <label>Last sale price ($)</label>
   <div class="row"><input id="spmin" type="number" placeholder="min"><input id="spmax" type="number" placeholder="max"></div>
+  <label>Last sale date</label>
+  <div class="row date-row"><span>From</span><input id="sdmin" type="date" aria-label="Last sale date from" title="Last sold on or after this date. Properties with no recorded sale date are left out."></div>
+  <div class="row date-row"><span>To</span><input id="sdmax" type="date" aria-label="Last sale date to" title="Last sold on or before this date. Properties with no recorded sale date are left out."></div>
   <label>Distance to downtown (mi)</label>
   <input id="dist" type="number" step="any" placeholder="within...">
   <button id="reset">Reset filters</button>
@@ -236,7 +243,7 @@ function haversineMi([lat1,lng1],lat2,lng2){
   const a=Math.sin(dLat/2)**2+Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLng/2)**2;
   return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
 }
-const FIELD_IDS=['q','vmin','vmax','amin','amax','hs','imp','beds','sqmin','sqmax','ppsmin','ppsmax','ybmin','ybmax','spmin','spmax','dist','evmin','evmax','unmin','unmax','showers'];
+const FIELD_IDS=['q','vmin','vmax','amin','amax','hs','imp','beds','sqmin','sqmax','ppsmin','ppsmax','ybmin','ybmax','spmin','spmax','sdmin','sdmax','dist','evmin','evmax','unmin','unmax','showers'];
 // Maps each HF (header-filter) key to its URL query-param name — kept as the
 // short names the sidebar controls used to use (cat/mstatus/flood), so old
 // bookmarked/shared URLs still restore correctly.
@@ -359,6 +366,9 @@ function apply(){
   const n=id=>$(id).value===''?null:+$(id).value;
   const vmin=n('vmin'),vmax=n('vmax'),amin=n('amin'),amax=n('amax'),evmin=n('evmin'),evmax=n('evmax');
   const bedsMin=n('beds'),ybmin=n('ybmin'),ybmax=n('ybmax'),spmin=n('spmin'),spmax=n('spmax'),distMax=n('dist');
+  // Date inputs give YYYY-MM-DD; compare as the same YYYYMMDD numbers the Sale Date column sorts by.
+  const day=id=>$(id).value?+$(id).value.replace(/-/g,''):null;
+  const sdmin=day('sdmin'),sdmax=day('sdmax'),saleDay=SORTKEY.lastSaleDate;
   const unmin=n('unmin'),unmax=n('unmax');
   const showersMin=n('showers');
   const sqmin=n('sqmin'),sqmax=n('sqmax'),ppsmin=n('ppsmin'),ppsmax=n('ppsmax');
@@ -370,6 +380,7 @@ function apply(){
     &&(ppsmin==null||d.pricePerSqft>=ppsmin)&&(ppsmax==null||d.pricePerSqft<=ppsmax)
     &&(ybmin==null||d.yearBuilt>=ybmin)&&(ybmax==null||d.yearBuilt<=ybmax)
     &&(spmin==null||d.lastSalePrice>=spmin)&&(spmax==null||d.lastSalePrice<=spmax)
+    &&(sdmin==null||(saleDay(d)!=null&&saleDay(d)>=sdmin))&&(sdmax==null||(saleDay(d)!=null&&saleDay(d)<=sdmax))
     &&(distMax==null||(d.dist!=null&&d.dist<=distMax))
     &&(mstatuses.length===0||mstatuses.includes(d.mktStatus||EMPTYV))
     &&(evmin==null||d.estValue>=evmin)&&(evmax==null||d.estValue<=evmax)
@@ -394,7 +405,7 @@ function render(){
 }
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 $('more').onclick=()=>{shown+=200;render()};
-['q','vmin','vmax','amin','amax','hs','imp','beds','sqmin','sqmax','ppsmin','ppsmax','ybmin','ybmax','spmin','spmax','dist','evmin','evmax','unmin','unmax','showers'].forEach(id=>$(id).addEventListener('input',apply));
+['q','vmin','vmax','amin','amax','hs','imp','beds','sqmin','sqmax','ppsmin','ppsmax','ybmin','ybmax','spmin','spmax','sdmin','sdmax','dist','evmin','evmax','unmin','unmax','showers'].forEach(id=>$(id).addEventListener('input',apply));
 function clearAllFilters(){
   document.querySelectorAll('aside input:not([type=checkbox]),aside select').forEach(e=>e.value='');
   Object.values(HF).forEach(h=>h.selected.clear());

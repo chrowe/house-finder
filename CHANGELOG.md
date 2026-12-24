@@ -9,6 +9,10 @@ tells you which build you're on and which is latest, so you can read down
 from the top and stop once you reach your own build number — everything
 above it is new since you last refreshed.
 
+## Build 46 — 2026-12-23 19:43 ET
+
+Added a Last sale date filter (from and to) to the sidebar. Set just "from" to find recent sales, or just "to" to find places that haven't sold in a long time. It uses the same dates as the Sale Date column, including newer sales from Realtor.com. Properties with no recorded sale date are left out whenever it's set.
+
 ## Build 45 — 2026-12-21 10:15 ET
 
 Sorting by Sale Date now goes by date. Before, it sorted the dates as text, so they came out grouped by month (all the 1/… dates, then 10/…, 11/…) instead of oldest to newest. Sales with no date now sort last instead of first, and a $0 Last Sale $ (no recorded price, already hidden on the property page) is now blank in the table and sorts last instead of first. Flood Risk now sorts by severity (minimal, moderate, high, floodway) instead of alphabetically.
