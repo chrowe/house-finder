@@ -164,8 +164,8 @@ tr:hover td{background:color-mix(in srgb,var(--acc) 10%,transparent)}
 const CATS={R1:'Residential (<6 ac)',R2:'Residential (6+ ac)',C:'Commercial',CA:'Commercial apartments',O:'Other / condo',M:'Mobile home (landed)',MHL:'Mobile home (leased land)',I:'Industrial',UE:'Utility – electric',S1:'Seasonal'};
 const DOWNTOWN=[44.2601,-72.5754]; // Vermont State House, Montpelier
 const MSTATUS={FOR_SALE:'For sale',CONTINGENT:'Contingent',PENDING:'Pending',OFF_MARKET:'Off market',SOLD:'Sold',FOR_RENT:'For rent'};
-const COLS=[['address','Address'],['myStatus','My Status'],['claudeTake',"Claude's Take"],['mktStatus','Listing'],['beds','Beds',1],['baths','Baths',1],['showers','Showers',1],['sqft','Sq Ft',1],['pricePerSqft','$/Sqft',1],['estValue','Est. Value $',1],['value','Assessed $',1],['acres','Acres',1],['yearBuilt','Year',1],['cat','Type'],['floodRisk','Flood Risk'],['dist','Dist (mi)',1],['lastSalePrice','Last Sale $',1],['lastSaleDate','Sale Date'],['owner','Owner'],['span','SPAN']];
-const COL_TIPS={baths:'Each kind of bath from the town assessor. Sorting uses a listing-style total: a 3/4 bath counts as 1 and a half bath as 0.5.',showers:'Full baths plus 3/4 baths (half baths have no shower).'};
+const COLS=[['address','Address'],['myStatus','My Status'],['claudeTake',"Claude's Take"],['mktStatus','Listing'],['beds','Beds',1],['baths','Baths',1],['showers','Showers',1],['sqft','Sq Ft',1],['pricePerSqft','$/Sqft',1],['estValue','Est. Value $',1],['value','Assessed $',1],['acres','Acres',1],['yearBuilt','Year',1],['cat','Type'],['floodRisk','Flood Risk'],['dist','Dist (mi)',1],['lastSalePrice','Last Sale $',1],['lastSaleDate','Sale Date'],['saleVsList','High List $ vs Sale',1],['owner','Owner'],['span','SPAN']];
+const COL_TIPS={baths:'Each kind of bath from the town assessor. Sorting uses a listing-style total: a 3/4 bath counts as 1 and a half bath as 0.5.',showers:'Full baths plus 3/4 baths (half baths have no shower).',saleVsList:'The highest price the home was listed at before its last sale, and how far above or below that it sold. In gray italics: only the final asking price is known, so it may have been listed higher. Sorts by the percentage.'};
 // Columns whose sort order differs from their raw value. Sale dates are
 // M/D/YYYY strings, which sort by month as text, so they sort as YYYYMMDD
 // numbers instead. A $0 last sale price means no recorded price (the property
@@ -308,6 +308,24 @@ function lastSale(r,soldCount){
   if(aT!=null&&mT-aT<=60*864e5){if(!assessor.lastSalePrice&&r.mktSoldPrice)assessor.lastSalePrice=r.mktSoldPrice;return assessor}
   return {lastSaleDate:`${+m[2]}/${+m[3]}/${m[1]}`,lastSalePrice:r.mktSoldPrice??null,grantor:'',lastSaleSrc:'realtor'};
 }
+// Highest list price before the last sale, and the sale price as a percentage
+// above/below it. Both prices come from Realtor.com, so it's only filled in
+// when Realtor.com's sale is the one shown in the Last Sale columns (within 60
+// days, as in lastSale()). Without a price history (mktHighListPrice), falls
+// back to the final asking price, flagged with highListFinalOnly. That's only
+// safe on a SOLD record: on a home that's back on the market, mktListPrice
+// belongs to the new listing.
+function saleVsList(r,soldCount){
+  const none={highListPrice:null,highListFinalOnly:false,saleVsList:null};
+  const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(r.mktSoldDate||'');
+  if(!m||!r.mktSoldPrice||soldCount[r.mktSoldDate+'|'+r.mktSoldPrice]>1)return none;
+  const s=/^(\d+)\/(\d+)\/(\d+)$/.exec(lastSale(r,soldCount).lastSaleDate);
+  if(!s||Math.abs(Date.UTC(s[3],s[1]-1,s[2])-Date.UTC(m[1],m[2]-1,m[3]))>60*864e5)return none;
+  const high=r.mktHighListPrice||(r.mktStatus==='SOLD'?r.mktListPrice:null);
+  if(!high)return none;
+  return {highListPrice:high,highListFinalOnly:!r.mktHighListPrice,saleVsList:Math.round((r.mktSoldPrice/high-1)*1000)/10};
+}
+const pctText=p=>(p>0?'+':p<0?'\u2212':'')+Math.abs(p).toFixed(1)+'%';
 fetch('data.json').then(r=>r.json()).then(rows=>{
   const soldCount={};rows.forEach(r=>{if(r.mktSoldDate){const k=r.mktSoldDate+'|'+r.mktSoldPrice;soldCount[k]=(soldCount[k]||0)+1}});
   data=rows.map(r=>({address:title(r.E911ADDR||r.LOCAPROP||r.DESCPROP),owner:title([r.OWNER1,r.OWNER2].filter(Boolean).join(' / ')),
@@ -319,7 +337,7 @@ fetch('data.json').then(r=>r.json()).then(rows=>{
     baths:r.baths!=null?r.baths+(r.threeQtrBaths||0)+0.5*(r.halfBaths||0):null,
     showers:r.baths!=null?r.baths+(r.threeQtrBaths||0):null,
     yearBuilt:r.yearBuilt??null,rooms:r.rooms??null,units:r.units??null,
-    ...lastSale(r,soldCount),landClass:r.landClass||'',
+    ...lastSale(r,soldCount),...saleVsList(r,soldCount),landClass:r.landClass||'',
     dist:haversineMi(DOWNTOWN,r.lat,r.lng),
     mktStatus:r.mktStatus||'',mktEstValue:r.mktEstValue??null,mktListPrice:r.mktListPrice??null,mktUrl:r.mktUrl||'',
     mktSoldPrice:r.mktSoldPrice??null,mktSoldDate:r.mktSoldDate||'',
@@ -417,7 +435,7 @@ function apply(){
 }
 function render(){
   $('count').textContent=`${view.length.toLocaleString()} of ${data.length.toLocaleString()} properties`;
-  $('body').innerHTML=view.slice(0,shown).map(d=>`<tr><td><a href="?span=${encodeURIComponent(d.span)}" class="addr-link">${esc(d.address)}</a></td><td>${d.myStatus?`<span style="color:${d.myStatus==='interested'?'var(--acc)':d.myStatus==='rejected'?'#c0392b':'var(--mut)'}" title="${esc(d.myNotes)}">${MYSTATUS[d.myStatus]||d.myStatus}</span>`:''}</td><td>${d.claudeTake?`<span style="color:${d.claudeTake==='fit'?'var(--acc)':d.claudeTake==='no'?'#c0392b':'var(--mut)'}" title="${esc(d.claudeReason)}">${CLAUDETAKE[d.claudeTake]||esc(d.claudeTake)}</span>`:''}</td><td>${d.mktUrl?`<a href="${esc(d.mktUrl)}" target="_blank" rel="noopener">${esc(MSTATUS[d.mktStatus]||d.mktStatus)}</a>`:d.mktStatus?esc(MSTATUS[d.mktStatus]||d.mktStatus):`<span style="color:var(--mut)">Not listed</span>`}</td><td class="n">${d.beds??''}</td><td class="n">${esc(bathBreakdown(d))}</td><td class="n">${d.showers??''}</td><td class="n">${d.sqft??''}</td><td class="n">${d.pricePerSqft!=null?'$'+d.pricePerSqft.toLocaleString():''}</td><td class="n">${d.mktEstValue!=null?fmt(d.mktEstValue):d.ourEstValue!=null?`<span style="font-style:italic;color:var(--mut)" title="Rough estimate, not a real market estimate: assessed value × the typical ratio of real Realtor.com estimates to assessed value in town.">${fmt(d.ourEstValue)}</span>`:''}</td><td class="n">${fmt(d.value)}</td><td class="n">${d.acres.toFixed(2)}</td><td class="n">${d.yearBuilt??''}</td><td>${CATS[d.cat]||d.cat}</td><td>${d.floodRisk==='minimal'?`<span style="color:var(--mut)">No flood risk</span>`:`<span style="color:${d.floodRisk==='floodway'?'#c0392b':d.floodRisk==='high'?'#e67e22':'var(--mut)'}">${FLOOD[d.floodRisk]}</span>`}</td><td class="n">${d.dist!=null?d.dist.toFixed(1):''}</td><td class="n">${fmt(d.lastSalePrice||null)}</td><td>${esc(d.lastSaleDate)}</td><td>${esc(d.owner)}</td><td>${esc(d.span)}</td></tr>`).join('');
+  $('body').innerHTML=view.slice(0,shown).map(d=>`<tr><td><a href="?span=${encodeURIComponent(d.span)}" class="addr-link">${esc(d.address)}</a></td><td>${d.myStatus?`<span style="color:${d.myStatus==='interested'?'var(--acc)':d.myStatus==='rejected'?'#c0392b':'var(--mut)'}" title="${esc(d.myNotes)}">${MYSTATUS[d.myStatus]||d.myStatus}</span>`:''}</td><td>${d.claudeTake?`<span style="color:${d.claudeTake==='fit'?'var(--acc)':d.claudeTake==='no'?'#c0392b':'var(--mut)'}" title="${esc(d.claudeReason)}">${CLAUDETAKE[d.claudeTake]||esc(d.claudeTake)}</span>`:''}</td><td>${d.mktUrl?`<a href="${esc(d.mktUrl)}" target="_blank" rel="noopener">${esc(MSTATUS[d.mktStatus]||d.mktStatus)}</a>`:d.mktStatus?esc(MSTATUS[d.mktStatus]||d.mktStatus):`<span style="color:var(--mut)">Not listed</span>`}</td><td class="n">${d.beds??''}</td><td class="n">${esc(bathBreakdown(d))}</td><td class="n">${d.showers??''}</td><td class="n">${d.sqft??''}</td><td class="n">${d.pricePerSqft!=null?'$'+d.pricePerSqft.toLocaleString():''}</td><td class="n">${d.mktEstValue!=null?fmt(d.mktEstValue):d.ourEstValue!=null?`<span style="font-style:italic;color:var(--mut)" title="Rough estimate, not a real market estimate: assessed value × the typical ratio of real Realtor.com estimates to assessed value in town.">${fmt(d.ourEstValue)}</span>`:''}</td><td class="n">${fmt(d.value)}</td><td class="n">${d.acres.toFixed(2)}</td><td class="n">${d.yearBuilt??''}</td><td>${CATS[d.cat]||d.cat}</td><td>${d.floodRisk==='minimal'?`<span style="color:var(--mut)">No flood risk</span>`:`<span style="color:${d.floodRisk==='floodway'?'#c0392b':d.floodRisk==='high'?'#e67e22':'var(--mut)'}">${FLOOD[d.floodRisk]}</span>`}</td><td class="n">${d.dist!=null?d.dist.toFixed(1):''}</td><td class="n">${fmt(d.lastSalePrice||null)}</td><td>${esc(d.lastSaleDate)}</td><td class="n">${d.highListPrice?`<span title="${d.highListFinalOnly?'Final asking price; may have been listed higher.':'Highest list price.'} Sold for ${fmt(d.mktSoldPrice)}."${d.highListFinalOnly?' style="font-style:italic;color:var(--mut)"':''}>${fmt(d.highListPrice)} (${pctText(d.saleVsList)})</span>`:''}</td><td>${esc(d.owner)}</td><td>${esc(d.span)}</td></tr>`).join('');
   $('more').style.display=view.length>shown?'block':'none';
   if(map&&$('map').style.display=='block')drawMap();
 }
@@ -534,6 +552,7 @@ function mapLabelText(d,k){
   const money=n=>!n?'':n>=1e6?'$'+(n/1e6).toFixed(n>=1e7?0:1)+'M':n>=1e3?'$'+Math.round(n/1e3)+'k':'$'+n;
   switch(k){
     case 'value':case 'estValue':case 'lastSalePrice':return money(v);
+    case 'saleVsList':return pctText(v);
     case 'pricePerSqft':return '$'+v.toLocaleString();
     case 'sqft':return v.toLocaleString();
     case 'acres':return v.toFixed(2);
@@ -691,6 +710,7 @@ function showDetail(d){
     group('Sale history',[
       field('Last sale price',d.lastSalePrice?fmt(d.lastSalePrice):null),
       field('Last sale date',d.lastSaleDate?esc(d.lastSaleDate)+(d.lastSaleSrc==='realtor'?' <span style="color:var(--mut)">(from Realtor.com; the town\'s records have no sale this recent)</span>':''):null),
+      field(d.highListFinalOnly?'Final asking price':'Highest list price',d.highListPrice?`${fmt(d.highListPrice)} <span style="color:var(--mut)">(sold for ${fmt(d.mktSoldPrice)}, ${pctText(d.saleVsList)}${d.highListFinalOnly?'; may have been listed higher earlier':''})</span>`:null),
       field('Grantor (seller)',esc(d.grantor)||null),
     ]),
     group('Listing',[

@@ -137,6 +137,12 @@ rerun `python3 enrich.py` and it picks up where it left off. See [#3](https://gi
   none of these fields. This is **not** the same gap as [#5](https://github.com/chrowe/house-finder/issues/5) used to describe —
   [#5](https://github.com/chrowe/house-finder/issues/5) is now about whether this Realtor.com-based coverage is good enough, not
   about having zero for-sale data.
+- `mktHighListPrice` (highest list price before the last sale) comes from the
+  price history HomeHarvest returns with `extra_property_data=True`.
+  `listings.py` saves the raw events and `merge_listings.py` picks the highest,
+  so the rule can change without scraping again. Parcels without it show the
+  final asking price in gray italics; keep that distinction, since the final
+  price can hide earlier cuts.
 - The address join in `merge_listings.py` is normalized-string matching (house
   number + street name + a mapped suffix abbreviation), not a real ID join —
   there's no shared identifier between VCGI/Patriot Properties and Realtor.com.

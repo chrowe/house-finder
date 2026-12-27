@@ -20,10 +20,15 @@ KEEP_COLS = [
     "property_url", "status", "street", "unit", "beds", "full_baths", "half_baths",
     "sqft", "year_built", "lot_sqft", "list_price", "sold_price", "list_date",
     "last_sold_date", "estimated_value", "days_on_mls", "latitude", "longitude",
+    "property_history",
 ]
 
 def main():
-    df = scrape_property(location="Montpelier, VT", listing_type=None, past_days=3650)
+    df = scrape_property(location="Montpelier, VT", listing_type=None, past_days=3650,
+                         # Price history (every list price, not just the final one), for
+                         # merge_listings.py's highest list price. One extra request per
+                         # 20 homes, sent one at a time to stay gentle.
+                         extra_property_data=True, parallel=False)
     df = df[KEEP_COLS].copy()
     for c in df.columns:
         df[c] = df[c].where(df[c].notna(), None)

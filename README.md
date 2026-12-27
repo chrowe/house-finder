@@ -26,7 +26,7 @@ python3 merge.py       # join enrich.py's output onto data.json
 
 # listings.py needs the homeharvest package, which needs a real venv (this
 # system's python3 has no pip and blocks system-wide installs — see AGENTS.md):
-uv venv .venv && uv pip install --python .venv/bin/python homeharvest
+uv venv .venv && uv pip install --python .venv/bin/python -U homeharvest   # 2.1+ for the price history
 .venv/bin/python listings.py   # pulls ~10 years of Realtor.com listing history
 python3 merge_listings.py      # join listings.json onto data.json (plain python3 is fine, no homeharvest import)
 
