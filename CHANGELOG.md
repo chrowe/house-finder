@@ -9,6 +9,10 @@ tells you which build you're on and which is latest, so you can read down
 from the top and stop once you reach your own build number — everything
 above it is new since you last refreshed.
 
+## Build 47 — 2026-12-27 10:21 ET
+
+New **High List $ vs Sale** column: the highest price a home was listed at before its last sale, and how far above or below that it sold. Click the header to sort by the percentage. It's on the property page too, under Sale history. Prices in gray italics are the final asking price only, for homes where the earlier price cuts haven't been collected yet.
+
 ## Build 46 — 2026-12-23 20:40 ET
 
 Your statuses and notes now save to a database on the site itself, so they follow you to any device once you paste your key, and a new **Claude's Take** column (Fit / Maybe / No, with the reason) shows classifications an agent can add without touching your own calls. Filter it from its column header like the others. A "Copy notes from Firebase" button in the sidebar brings over anything saved before.
